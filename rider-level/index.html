@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rider level estimator</title>
-<meta name="claude:search" content="A tool for mountain bike guides that reads a rider's past rides from GPX or FIT files, shows each ride on a topo or satellite map coloured by surface, gradient or speed, draws its elevation profile coloured by gradient, marks asphalt road, dirt road and trail from OpenStreetMap, judges descending skill on trails only, and estimates their level from Beginner to Expert. It measures climbing speed and descending speed against slope, shows a level scale with separate climbing and descending markers, a speed-by-gradient chart and plain reasons. Similar to a ride analysis or rider assessment tool.">
+<meta name="claude:search" content="A tool for mountain bike guides that reads a rider's past rides from GPX or FIT files, shows each ride on a topo or satellite map coloured by surface, gradient or speed, draws its elevation profile coloured by gradient, marks asphalt road, dirt road and trail from OpenStreetMap, with a Trails only switch to judge the level on trail stretches alone, and estimates their level from Beginner to Expert. It measures climbing speed and descending speed against slope, shows a level scale with separate climbing and descending markers, a speed-by-gradient chart and plain reasons. Similar to a ride analysis or rider assessment tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#141517,#eceef0);--mute:light-dark(#5b6068,#9aa0a8);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--sup:light-dark(#2f6f5e,#5fb39b)}
@@ -58,6 +58,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;p
   <label class="btn" for="f">Add rides</label><input id="f" type="file" multiple hidden>
   <button class="ghost" id="clr" type="button">Clear</button>
   <label class="chk"><input type="checkbox" id="eb"> E-bike</label>
+  <label class="chk"><input type="checkbox" id="tr" checked> Trails only</label>
 </div>
 <div id="drop">or drop GPX / FIT files here</div>
 <p id="note" class="mute" style="margin-top:10px"></p>
@@ -161,17 +162,18 @@ function summarise(name,segs){
       w.g=100*w.dz/w.dist;w.sp=sp;w.vam=vam;r.w.push(w);r.km+=w.dist/1000;r.h+=w.dt/3600;if(w.dz>0)r.up+=w.dz;else r.down-=w.dz}}}
   return r;
 }
-function estimate(rs,eb){
-  const W=rs.flatMap(r=>r.w),why=[],warn=[];let climb=null,desc=null;
+function estimate(rs,eb,tr){
+  const ALL=rs.flatMap(r=>r.w),why=[],warn=[];let climb=null,desc=null;
+  const hasS=rs.every(r=>r.surf==='ok'||r.surf==='sample'),trailOnly=tr&&hasS,W=trailOnly?ALL.filter(w=>w.p.s==='trail'):ALL;
+  if(trailOnly)why.push(`Trails only: ${(W.reduce((a,w)=>a+w.dist,0)/1000).toFixed(1)} km of trail are judged; asphalt and dirt roads are left out.`);
+  else if(tr)warn.push(rs.some(r=>r.surf==='loading')?'Surface data is still loading, so for now everything counts, roads included.':'Surface type is unknown, so Trails only cannot apply and everything counts, roads included.');
+  else why.push('All surfaces count: asphalt, dirt roads and trails.');
   const C=W.filter(w=>w.g>5);
   if(C.length>=MINW){const vam=pct(C.map(w=>w.vam),PCT),m=C.reduce((a,w)=>a+w.dz,0),s=score(vam,eb?CAE:CA);climb={vam,m,s,l:lname(s)};
     why.push(`Climbs at about ${Math.round(vam)} m/h vertical on grades over 5 % (${Math.round(m)} m of climbing analysed), which fits ${climb.l} fitness.`);
     if(!eb&&vam>EBF)warn.push('Climbing is unusually fast. If this rider was on an e-bike, tick E-bike.')}
   else warn.push('Not enough climbing over 5 % to judge fitness.');
-  const hasS=rs.every(r=>r.surf==='ok'||r.surf==='sample'),TW=W.filter(w=>w.p.s==='trail'),trailOnly=hasS&&TW.filter(w=>w.g<-3).length>=10,DW=trailOnly?TW:W;
-  if(trailOnly)why.push('Descending is judged on trail stretches only; asphalt and dirt roads are left out.');
-  else if(hasS)warn.push('Too little trail descending in these rides, so descending is judged on all surfaces.');
-  else warn.push('Surface type is unknown, so descending is judged on all surfaces, roads included.');
+  const DW=W;
   const bins=[];let ws=0,ss=0;
   for(const[lo,hi,wt,an]of DB){const sel=DW.filter(w=>w.g>=lo&&w.g<hi);const b={lo,hi,an,n:sel.length};
     if(sel.length>=MINW){b.v=pct(sel.map(w=>w.sp),PCT);b.s=score(b.v,an);const we=wt*Math.min(1,sel.length/20);ws+=we;ss+=we*b.s}bins.push(b)}
@@ -300,7 +302,7 @@ function render(){
   const eb=$('eb').checked;
   tabs();surfCard();
   if(!rides.length){$('lvl').textContent='–';return}
-  const R=estimate(rides,eb),pos=s=>((s-1)/3*75+12.5)+'%';
+  const R=estimate(rides,eb,$('tr').checked),pos=s=>((s-1)/3*75+12.5)+'%';
   $('lvl').textContent=R.ov?R.ov.l:'Unknown';
   $('conf').textContent=R.ov?`Score ${R.ov.s.toFixed(2)} of 4 · confidence ${R.conf} · ${R.km.toFixed(1)} km analysed${eb?' · e-bike':''}`:'';
   $('scale').innerHTML=(R.climb?`<div class="mk c" style="left:${pos(R.climb.s)}">Climbing<b></b></div>`:'')+(R.desc?`<div class="mk d" style="left:${pos(R.desc.s)}"><b></b>Descending</div>`:'');
@@ -334,7 +336,7 @@ function sample(){
 }
 $('f').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 $('clr').addEventListener('click',()=>{rides=[];$('note').textContent='';['lvl','cv'].forEach(i=>$(i).textContent='–');['conf','scale','cl','bins','why','warn','rides','tabs','prof','pstat','surf'].forEach(i=>$(i).innerHTML='')});
-$('eb').addEventListener('change',render);
+$('eb').addEventListener('change',render);$('tr').addEventListener('change',render);
 $('surf').addEventListener('click',e=>{if(e.target.id!=='retry')return;for(const r of rides)if(r.surf==='blocked'){r.surf='loading';addSurface(r).then(render)}render()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;tabs()});
 const pro=new ResizeObserver(drawProf);pro.observe($('prof'));
