@@ -1,0 +1,23 @@
+# Trail map for guides (first version)
+
+A 3D terrain map where you upload trails and get Komoot-style numbers for each one.
+
+## How to open it
+Unzip the folder and double-click `index.html` (Chrome, Edge, Firefox or Safari). It needs internet for the map and elevation tiles.
+If your browser blocks it from a file, run `python3 -m http.server` inside the folder and open http://localhost:8000.
+
+## What it does
+- Upload: shapefile as .zip (or .shp + .dbf + .prj picked together), GPX, KML, GeoJSON. Each line becomes one trail; points/areas are skipped. Name comes from a "name"/"title" field.
+- Numbers per trail, from the terrain model (Terrain Tiles on AWS, ~10 m grid), sampled every 10 m: distance, ascent, descent, highest/lowest point, downhill/uphill/flat km, average and max slope, km per steepness band, slope-coloured profile. If the file has its own elevation, those totals are shown beside it for comparison.
+- Guide fields: level (Beginner / Intermediate / Advanced / Expert), technical grade S0–S5, type (Downhill / Climb / Mixed, suggested automatically), notes, reverse direction.
+- Map: satellite or topo base, 3D terrain, trails coloured by level, selected trail coloured by slope, hover the profile to see the spot on the map.
+- Library is saved in this browser. Use Export / Import library (.json) to back it up or move it to another computer.
+
+## Guesses to confirm
+- Level names and colours, and using the S0–S5 singletrail scale for technical grade.
+- Ascent method: 40 m smoothing + 3 m threshold (change in Settings).
+- Satellite imagery (Esri) and topo (OpenTopoMap) are free for light, non-commercial use; a paid tile provider is needed for a public service.
+- Samples are made-up lines near Finale Ligure, only for trying the app.
+
+## Files
+index.html, app.js (interface), terrain.js (elevation maths, also runs in Node), lib/ (MapLibre GL 4.7.1, shpjs 6.1.0, togeojson 5.8.1), samples/.
