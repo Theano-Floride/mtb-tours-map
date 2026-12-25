@@ -3,50 +3,177 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MTB Tours Map for guides</title>
+<meta name="theme-color" content="#07120c">
+<title>MTB Tours Map</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#12161a; --card:#1c2329; --line:#2c353d; --text:#e8ecef; --muted:#9aa6b0; --accent:#e8892b; }
-  * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; display:flex; flex-direction:column; align-items:center; padding:48px 20px; }
-  h1 { font-family:"Barlow Condensed",sans-serif; font-size:clamp(2rem,6vw,3.2rem); letter-spacing:.02em; margin:0 0 8px; text-transform:uppercase; }
-  h1 span { color:var(--accent); }
-  p.lead { color:var(--muted); margin:0 0 40px; text-align:center; max-width:560px; line-height:1.5; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:20px; width:100%; max-width:960px; }
-  a.card { display:block; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 24px; color:inherit; text-decoration:none; transition:border-color .15s, transform .15s; }
-  a.card:hover { border-color:var(--accent); transform:translateY(-2px); }
-  .icon { font-size:2rem; }
-  h2 { font-family:"Barlow Condensed",sans-serif; font-size:1.6rem; margin:10px 0 6px; }
-  .card p { color:var(--muted); margin:0; line-height:1.45; font-size:.95rem; }
-  footer { margin-top:48px; color:var(--muted); font-size:.85rem; }
+  :root { color-scheme:dark; --night:#07120c; --forest:#0e2117; --moss:#1a3727; --line:#2f5540; --bone:#ecf1e4; --mist:#adc2b0; --lichen:#d3e67c; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--night); color:var(--bone); font:17px/1.55 Barlow,system-ui,sans-serif; overflow-x:clip; }
+  h1, h2, h3, .name, .num { font-family:"Barlow Condensed","Arial Narrow",sans-serif; font-weight:700; line-height:1.05; margin:0; text-wrap:balance; }
+  h1 { font-size:clamp(2.6rem,5.4vw,4.4rem); max-width:12em; }
+  h2 { font-size:clamp(2rem,3.6vw,2.9rem); }
+  h3 { font-size:1.75rem; }
+  p { margin:0; color:var(--mist); max-width:56ch; }
+  a { color:inherit; }
+  :focus-visible { outline:3px solid var(--lichen); outline-offset:3px; }
+  .wrap { max-width:1240px; margin-inline:auto; }
+  .band, .hero { padding-inline:max(5vw,20px); }
+
+  .hero { position:relative; min-height:max(620px,100svh); display:flex; flex-direction:column; isolation:isolate; }
+  .scene { position:absolute; inset:0; z-index:-1; overflow:hidden; }
+  .scene img, .scene svg { position:absolute; inset:0; width:100%; height:100%; }
+  .scene img { object-fit:cover; object-position:50% 100%; }
+  .scene::after { content:""; position:absolute; inset:auto 0 0; height:22%; background:linear-gradient(transparent,var(--night)); }
+  .scene path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .side { stroke:var(--bone); stroke-width:1.8; opacity:.75; }
+  .main { stroke:var(--lichen); stroke-width:4; }
+  .behind { stroke-dasharray:2 7; opacity:.5; }
+  .scene circle { fill:var(--night); stroke:var(--lichen); stroke-width:3.5; }
+  .tall { display:none; }
+  @media (max-aspect-ratio:4/5) { .tall { display:block; } .wide { display:none; } }
+
+  nav { display:flex; align-items:center; gap:8px 28px; padding-block:18px; width:100%; }
+  nav .name { font-size:1.55rem; margin-right:auto; text-decoration:none; }
+  nav a { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; font-weight:500; }
+  nav a:not(.button):hover { color:var(--lichen); }
+  .button { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:6px; background:var(--lichen); color:#10200f; font-weight:600; text-decoration:none; }
+  .button:hover { background:#e2f09d; }
+  .button.quiet { background:rgb(7 18 12 / .55); color:var(--bone); box-shadow:inset 0 0 0 1.5px var(--mist); }
+  .button.quiet:hover { background:var(--moss); }
+  .intro { width:100%; padding-top:clamp(28px,7vh,84px); display:grid; gap:18px; }
+  .intro p { font-size:1.15rem; max-width:44ch; color:#c9d8c9; }
+  .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:6px; }
+
+  .guides { position:relative; padding-block:clamp(48px,7vw,96px); isolation:isolate; }
+  .guides::before { content:""; position:absolute; inset:0; z-index:-1; background:url(home/contours.svg) 50% 0/max(1700px,100%) auto; opacity:.2; }
+  .guides h2 { margin-bottom:clamp(22px,3vw,36px); }
+  .tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .tool { display:flex; flex-direction:column; gap:10px; padding:clamp(22px,2.6vw,36px); border-radius:10px; background:var(--forest); text-decoration:none; transition:background .15s; }
+  .tool:hover { background:#143022; }
+  .tool:hover h3 { color:var(--lichen); }
+  .big { grid-column:1/-1; background:var(--moss); display:grid; grid-template-columns:minmax(0,4fr) minmax(0,7fr); gap:20px clamp(24px,4vw,64px); align-items:center; }
+  .big:hover { background:#20432f; }
+  .big > div { display:grid; gap:10px; }
+  .big h3 { font-size:clamp(1.9rem,3vw,2.4rem); }
+  .figs { display:flex; flex-wrap:wrap; gap:8px 32px; }
+  .num { font-size:2.1rem; display:block; color:var(--bone); white-space:nowrap; }
+  .figs span, .sample { color:var(--mist); font-size:.9rem; }
+  .profile { display:block; width:100%; height:clamp(130px,17vw,210px); }
+  .day { list-style:none; margin:auto 0 0; padding:14px 0 0; }
+  .day li { display:grid; grid-template-columns:3.6em minmax(0,1fr) auto; gap:12px; padding:8px 0; border-top:1px solid var(--line); }
+  .day time { font:700 1.2rem/1.3 "Barlow Condensed",sans-serif; color:var(--lichen); }
+  .day span:last-child { color:var(--mist); }
+  .meter { margin:auto 0 0; padding-top:18px; display:grid; gap:14px; }
+  .meter div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
+  .meter i { grid-column:1/-1; height:10px; border-radius:5px; background:linear-gradient(90deg,var(--c) var(--v),#264534 var(--v)); }
+
+  .riders { background:var(--moss); padding-block:clamp(44px,6vw,84px); }
+  .riders .wrap { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:24px 48px; }
+  .riders p { font-size:1.1rem; margin-top:12px; color:#c9d8c9; }
+  footer { padding-block:32px; color:var(--mist); font-size:.92rem; }
+
+  @media (max-width:760px) {
+    nav a:not(.name, .button) { display:none; }
+    .tools, .big { grid-template-columns:minmax(0,1fr); }
+  }
+  @media (max-aspect-ratio:4/5) { .intro { padding-top:20px; gap:14px; } }
+  @media (prefers-reduced-motion:no-preference) {
+    .main:not(.behind) { stroke-dasharray:1; animation:ride 3.2s cubic-bezier(.4,0,.3,1) .3s backwards; }
+    @keyframes ride { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+  }
 </style>
 </head>
 <body>
-  <h1>MTB Tours <span>Map</span></h1>
-  <p class="lead">Tools for mountain bike guides: a 3D trail map, tour planning for groups, and rider level estimates.</p>
-  <div class="grid">
-    <a class="card" href="trail-map/">
-      <div class="icon">🗺️</div>
-      <h2>3D trail map</h2>
-      <p>Upload a shapefile, GPX or KML and see distance, ascent, descent, gradients and the elevation profile. Set a level for each trail.</p>
-    </a>
-    <a class="card" href="planner/">
-      <div class="icon">📋</div>
-      <h2>Tour planner</h2>
-      <p>Enter the group's level, downhill kilometres and metres of climbing, and get a suggested schedule.</p>
-    </a>
-    <a class="card" href="profile/">
-      <div class="icon">🪪</div>
-      <h2>Rider profile</h2>
-      <p>Create an account, keep your rides private and send your guide a link with your level.</p>
-    </a>
-    <a class="card" href="rider-level/">
-      <div class="icon">🚵</div>
-      <h2>Rider level</h2>
-      <p>Upload a rider's past rides (GPX) and get an estimate of their level from gradient and speed.</p>
-    </a>
+<header class="hero">
+  <div class="scene">
+    <picture>
+      <source media="(max-aspect-ratio:4/5)" srcset="home/forest-tall.webp">
+      <img src="home/forest-wide.webp" alt="">
+    </picture>
+    <svg class="wide" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="side" d="M1013.3 439.1l-4.6 3l-7.4 6.1l-10.3 7.7l-3.1 3.3l-1.8 3.1l0.1 2l2.4 1.9l6 2.3l11.5 3.2l8 5.7l1.5 2l-0.2 1.5l-1 1.6l-4.8 6.2l-2.8 2.2l-7 3.4l-1.8 1.4l-0.5 1l-0.7 3.7l-8.6 9.8l-1.4 3l-0.2 2.4l1.4 2.7l3.6 3l16.8 10.9l11.3 5.3l2.2 2.4l3 5.9l2.4 2.3l10.3 5.3l4.7 3.2l0.5 1.1l-2 1.8l-0.3 0.8l5.4 3l-2.1 3.5l-0.1 1.7"/><path class="side behind" d="M1043.7 568.5l-0.3 2.3l-1.3 1.6l-7.2 4.5l-17.3 7.4l-4.2 0.9"/><path class="side" d="M1013.4 585.2l-6.4 1l-7.5 2.4l-6 3.3l-17.5 12.2l-4.2 1.7l-5.2 1.3l-2.1 1.1l-1.2 5.2l-1.9 3.4l-2.4 2.8l-12.5 12l-3.3 4.4l-7.8 12.8l-1.4 3l-1 3.7l-0.4 4.4l0 9.5l-1.1 5.6l-2.9 4.8l-6.3 6l-5.1 3.5l-10.5 4.6l-16.2 8.2l-24.9 8.5l-7.2 2.8l-5.2 2.8l-13.2 11.2l-37.3 26.1l-26.9 20.5l-32.1 30l-10.9 10.7l-1.7 2.2l-0.6 2.7l1.2 4.9l0 4.3l-0.7 3.4l-1.8 5.1l-10.4 18.8l-6.5 10.5l-2.9 4.1l-8.3 10.2l-1.7 3.6l-0.1 3.3l1.8 3.1l9.9 8.5l3.3 4.7l1.6 3.8l0.2 5.9l-2.6 20l0.3 4l1.6 3.5l3.2 3.4l7.5 4.5l5.9 2.6l10.2 3.6l2.9 1.4l1.1 1.8l0 5.3l1.6 2.9l3.2 2.2l9.3 3.4l2.4 2.2l1.1 3.5l2.1 3.7l1.2 4.4l1.6 4l-1.2 3.5l-5.5 8.2l-1 3.6l0.2 1.6l1.5 2.3l6.3 3.5l1.6 1.5l0.8 1.9l1 4.7l-0.2 1.8l-0.5 0.9l-2.4 2.2l-4.2 2.6l-5.6 2.6l-6.3 2.3l-15.6 4.1l-8.8 3.5l-20.9 3.7l-6.4 1.7l-2.1 1.6l-0.3 0.9l1.1 4.5l-0.6 1.9l-1.8 1.9l-4.1 2.7l-24.7 12.5l-26.7 15.2l-7.1 2.5l-8.5 0.7l-4.8 1l-4.9 2.3l-12.7 8.6l-3.6 3.1l-29.6 27.4l-27.3 27.7l-7.5 7l-3.5 2.8l-2.4 0.9l-1.4 -0.2l-1.4 -1.5"/><path class="side" d="M1013.3 439.1l-4.6 3l-7.4 6.1l-10.3 7.7l-3.1 3.3l-1.8 3.1l0.1 2l2.4 1.9l6 2.3l11.5 3.2l8 5.7l1.5 2l-0.2 1.5l-1 1.6l-4.8 6.2l-2.8 2.2l-7 3.4l-1.8 1.4l-0.5 1l-0.7 3.7l-8.6 9.8l-1.4 3l-0.2 2.4l1.4 2.7l3.6 3l16.8 10.9l11.3 5.3l2.2 2.4l3 5.9l2.4 2.3l10.3 5.3l4.7 3.2l0.5 1.1l-2 1.8l-0.3 0.8l5.4 3l-2.1 3.5l-0.1 1.7"/><path class="side behind" d="M1043.7 568.5l-0.3 2.3l-1.3 1.6l-7.2 4.5l-17.3 7.4l-4.2 0.9"/><path class="side" d="M1013.4 585.2l-6.4 1l-7.5 2.4l-6 3.3l-17.5 12.2l-4.2 1.7l-5.2 1.3l-2.1 1.1l-0.5 1.1l-0.4 3.3l-1 2.4l-7.1 11.6l-1.1 2.4l0 7.6l-2.6 6l-0.2 2l1.2 2l1.2 1l3.4 1.8l13.1 6.1l1.7 1.4l0.2 0.7l-0.2 0.7l-1.7 1.7l-10.1 5.9l-2.9 2.2l-2.1 2.4l-1.5 2.5l-1.2 5.7l0.2 15.2l-0.3 4.7l-0.9 4l-3.3 7.9l-0.8 2.9l0.1 1.5l1.4 2.9l-0.3 1.4l-1.1 1.7l-2.2 1.9l-5 3.2l-6.9 3.3l-10.6 4.2l-16.2 5.6l-2.9 1.7l-0.9 1.1l0.2 1.1l1.5 2.4l1 2.9l2 2.9l1 3l2.1 3.1l1 3.2l2.1 3.2l1.1 3.2l3.2 5.2l1.3 4.2l-0.2 4l-3.1 8.9l-1.3 8l0.1 15.7l0.3 3.8l0.9 4.4l1.6 3.2l3.5 3.3l15.6 10l10.2 5.5l10 4.3l7.2 2.6l24.2 6.3l7.5 2.7l0.8 0.6l0.1 1.3l-1.9 2.6l-0.1 1.3l1.3 1.3l4 2.6l0.6 1.2l-2.2 3.3l-0.1 1.3l1.3 1.2l4 2.3l0.6 1.2l-0.8 1.4l-6.8 4.9l-0.8 1.3l0.3 0.7l1.9 1.2l4 0.9l17.6 2.6l6.4 1.7l6.1 2.2l5.9 2.7l5.2 3.2l4.2 3.5l3.1 3.7l1.7 3.7l0.6 3.5l-0.1 3.1l-2 10.2l0 5.2l0.6 3.6l2.2 6.2l5.4 7.4l2.1 4l2 7.6l0.4 4l-0.3 3.7l-1 3.5l-1.6 3.4l-2.1 3.2l-2.3 2.6l-2.8 1.7l-1.5 -0.2l-2.6 -1.2l-0.7 0.2l-1.4 1.4l-6.4 10.5l-7.7 11.1l-2.4 4.7l-1.6 4.9l-0.3 2.5l0.3 7.5l1.7 6.3l4.5 8.8l1.3 3.3l-0.3 1.7l-0.7 0.7l-4.4 1.8l-1.6 1.1l-0.3 0.8l0.2 2l1.8 3.5l4.1 5.5l11.8 12.5l12.1 15.6l12.6 14.7l4.8 4.6l11 7.7l8.6 6.6l10.3 8.8l6.5 6.4l4.1 5.9l1.6 3.6l5.5 15.1l1.9 3.4l2.3 2.9l2.9 2.7l3.8 2.5l31.5 19.2l13.8 9.2l7.5 5.9l2 2.1l3.4 4.4l1.2 2.5l1.8 5.6l0.8 6l-0.4 6.2l-1.6 6.1l-2.6 6l-3.2 6l-18.3 29.7l-4.7 9.4l-2.2 6.6l-1.3 6.5l-0.3 6.7l1 10.7l1.7 7.1l2.5 6.4l1.6 2.7l4.3 5l12.1 10.1l19.3 14.4l4.6 3.9l3.4 3.7l3 3.7l19.8 29.1l8.9 12.3l5 8.4l2.4 5.9l2.2 7.2l6.5 25.2l3.5 11l3.9 8.2l8 12.7l4 7.4l2.5 6.2l2.1 7.3l2.3 12l3.8 29.8l7.7 37.6l15.6 69l4.3 15.5l4.5 12.4l6.3 12l8.9 12.8l7.4 8.2l10.7 9.5l18.6 13.2l18.8 11.9l8.4 4.7l23.3 11.6l16.6 10.5l11.9 8.8l6.3 5.5l7.1 7.4l5.8 7.1"/><path class="side" d="M1016.7 437.8l3.7 -0.4l9.2 2.8l13.5 1.3l8.5 2l2.2 1.1l2 1.9l1.8 5.6l1 1.5l1.8 1.3l2.5 1l24.9 5.2l8.2 3.2l11.8 3.3l25.2 3l7.4 0.1l3.9 0.6l4.2 1.4l3.6 1.7l2.6 1.9l1.2 1.4"/><path class="side behind" d="M1155.9 477.7l2.7 3.9l2.5 2l3.9 1.8l8.1 2.3"/><path class="side" d="M1173.1 487.7l8.6 2.5l22.6 8.4l4.7 2.2l12 6.9l18.2 6.7l15.8 8.1l5.9 2.4l6.8 1.4l22.8 1.6l22.5 4.5l18.1 2.8l24.5 1.4l25 3.2l4.8 1.4l3.4 1.7l8 7.7"/><path class="side behind" d="M1396.8 550.6l4 1.6"/><path class="side" d="M1400.8 552.2l25.8 4.4l17.1 1.7"/><path class="side behind" d="M1443.7 558.3l11.8 0.5l21.5 -0.4l14.1 1.1l14 -0.5l6.3 0.8l17.1 3.8l12.5 1.8l6.5 0.1l13.8 -0.9l12.3 0.3l19.1 3.4l16.3 3.7l16.7 2.3l15.7 0.7l16.4 -1.2l7 0.1l6.9 1l13 3l12.1 1.1l14.8 2.5l9.7 0.7l16.5 1.9l33.5 1.4l19.9 3.3l13 3l6.7 0.6l9.1 0.1"/><path class="side" d="M1820 592.5l6.9 0.2l4.2 0.7l6.1 1.9l3 1.9l1 1.9l1.1 4.9l3.2 1.9l1.4 3.6l3 1.8l1.7 3.9l2.5 1.6l1 1.2l1.3 6.3l3.6 8.1l1.2 6.8l3.3 2.6l1.4 4.5l3.3 2.7l1.4 4.6l3.2 2.7l1.5 4.5l3.3 2.6l1.5 4.4l1.2 1.1l3.7 0.9l0.9 0.5l0.6 1l1 3.3l1 1.2l19 1.4l3.2 1.8l12.9 9l2.3 0.5l8.7 0.4l12.9 2.9l2.4 1.1l3.3 2.6l4.3 1.7l4.1 3.6l2.1 0.5l2.4 -0.1l3.3 2.2l2.3 3.1l2.6 6.2l0.8 0.9l2.1 1.1l0.6 1l0.2 1.3l-0.3 1.7l-0.9 2.2l-6.8 5.2l-1 1.4l0.2 0.9l4.9 3.7l0.3 1l-0.6 1.9l0.8 1.6l12.2 7.9l8.2 5.9l0.3 1l-0.5 2l0.3 1l4.9 3.5l0.3 1.1l-0.5 2.5l0.8 1l4.5 2.8l0.3 1l-0.6 2l0.5 1l1.7 0.9l2.9 0.8l23.6 4.6l19.5 1l7.1 0.9l3.9 -1l6.2 3.1l1.5 0.5l0.8 -0.3l-1.3 -0.5l-1.9 0l3.4 2.2l-1.5 0.1l-5.1 -1.2l-5 -2.1l9.1 5"/><path class="side behind" d="M2070.2 783.3l7.8 3.9l9.7 3.3l0.9 0.4l-0.3 0.2"/><path class="main" pathLength="1" d="M1013.3 439.1l-4.6 3l-7.4 6.1l-10.3 7.7l-3.1 3.3l-1.9 3.8l0.7 1.9l3.2 1.9l4.7 1.7l9.2 2.4l3.2 1.2l8.4 6.6l0.3 1.5l-3 5.8l-1.3 6l-1.4 1.9l-6.6 6l-0.5 1.6l0.5 1.2l1.2 1.1l4.4 2.2l19 6.5l18.5 4.4l47.6 15.4l17.8 5.3l22.9 10l9.6 5l11.5 4l5 3.1l8 7.1l1 2l0 1.2l-1.1 2.5l-1.8 2.8l-11.8 12.4l-2.2 2.9l-0.1 1.7l3.2 1.6l0.3 1l-4.2 8.5l-0.6 1.8l0 2.3l3.7 6l1.8 1.1l3.8 1.1l1.3 1.2l0.1 2.1l-1.1 6.5l1.2 2.7l2.1 1.8l5.8 3.5l2.3 1.9l1.8 3.2l1.1 5l0.8 1.7l2.5 2.8l6.1 4.7l2.9 1.7l4.2 1.7l21.5 6.9l11.8 3l1 0.9l-0.1 0.5l-1.8 2.1l-0.3 1.2l1 1.3l2.3 1.1l19.8 4.4l8.9 1.7l21.5 5.6l7.8 3l12.7 6.5l2.6 2l2.1 2.4l8 12.7l2.6 3.1l2.9 2.6l5.8 3.5l14 7.6l16.1 7.2l6 3.2l4.9 3.6l4.5 5.8l2 1.4l3.6 0.9l5 -0.3l0 0.8l0.6 0.7l10.8 9.5l2.4 1l1.7 0.2l1 0.6l2.4 2.3l1.4 1.9l5.3 12.4l3.7 6.3l2.8 3.1l2.8 2.1l6.2 5.7l2.7 1.5l3.4 1.1l14.9 2.8l11.4 3.3l12.2 5l4.6 2.8l4.9 4.9l8.9 6.8l2.7 3.2l11.4 20.8l3.9 8.7l1.2 1.4l0.7 0.3l1.5 -0.2l4.2 -1.6l5 -1.1l5.2 -0.2l6.1 1.1l7.7 2l4.9 1.8l4 2l2.8 2.1l5.4 5.6l13.5 9.5l10.7 8.4l2.5 2.8l2.5 3.8l6.5 11.9l4.2 6.4l7.1 8.4l4.9 4.5l6.6 4l11.8 5.7l26.1 10l9.6 4l10.4 6.4l14.3 10.1l11.9 9.2l4.1 3.8l4.3 5.2l9.9 13.5l8.6 10.7l3.9 3.8l7.4 5.1l16.7 9.6l11.2 5.7l21.1 9.7l19.2 7.9l2.6 1.6l3.8 4.2l2.7 1.4l6.4 1.5l15.6 2.3l3.7 -0.2l7.4 -1.2l5.1 0.7l14.1 3.9l11 3.7l39.1 15.6l16.5 5.6l14.2 3.7l11.9 3.8l1.8 -0.1l0.6 -0.4l1.1 -2.5l0.9 -0.8l1.5 0.4l11.5 8.7l16.3 18.1l8.5 7.5l12.5 12.7l7 5.8l9.4 6.9l14.2 8.9l11.6 6.4l30.2 14.1l28.4 14.8l9.4 5.6l5.3 3.9l4.8 4.8l4.6 5.9l13.6 22.6l6.7 8.8l7.2 7.3l12.8 10l28.4 19.7l9 5.1l4.2 1.2l2.7 -0.2l0.6 -0.7l0.1 -0.8l-1.7 -3.7l1.1 -0.4l11.6 4.5l20.5 6.5"/><circle cx="1013.3" cy="439.1" r="5"/></svg>
+    <svg class="tall" viewBox="0 0 430 860" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="side" d="M187.3 514.3l-17.3 11.9l-2.6 2.3l-1.6 2.3l-0.1 1.4l0.9 0.9l3.7 1.8l9 2.8l5.2 4.1l1 1.5l-1.2 2.2l-4.5 4.8l-8.2 4.5l-1.6 3.9l-5.2 4.8l-2.3 2.8l-0.9 1.6l-0.1 1.9l0.6 1.3l1.4 1.5l4.7 3.5l9.1 6l6.1 3.2l0.9 1.1l1.6 4.5l1.3 1.8l10.3 6.7l0.3 0.8l-1.7 1.9l3.6 2.2l-1.6 2.5l-0.2 1.2"/><path class="side behind" d="M197.9 608l-0.3 1.7l-1 1.1l-5.3 3.1l-12.4 5l-4.6 0.7"/><path class="side" d="M174.3 619.6l-4.8 0.8l-3.2 1.2l-4.5 2.3l-13.1 8.5l-8 2.7l-1.4 3.7l-1.7 2.5l-12 10.6l-9.8 12.5l-2.4 4.9l-1.9 9.6l-1.8 4.9l-2.6 3.5l-5 4.3l-3.8 2.5l-7.8 3.1l-12 5.7l-18.4 5.8l-5.3 1.9l-3.8 1.9l-10.3 8l-29.6 18.7l-21.2 14.8l-25.5 21.4l-10.3 9.4l-0.8 2l0.1 3.7l-0.6 3.2l-2.7 6.4l-13.5 19.3l-4.3 5.2l-7.1 7.5l-1.6 2.6l-0.3 2.5l1.1 2.3l6.4 6.4l1.4 3l0.7 2.9l-0.1 2.7l-1 4.1l-4.3 13.7l-0.4 3.1l0.6 2.8l1.8 2.6l4.9 3.6l13.2 5.9l0.7 1.3l-0.4 4l0.9 2.2l2.2 1.7l6.6 2.6l1.6 1.7l0.5 2.6l1.2 2.8l1.3 6.4l-1.2 2.6l-5 6.2l-1.1 2.7l0 1.1l0.9 1.8l4.4 2.8l1 1.1l0.7 5l-0.7 2l-2 1.6l-3.2 1.9l-8.7 3.3l-10.6 2.1l-6 2.1l-14.1 1.8l-4.6 1l-1.6 1.1l-0.3 0.7l0.5 3.3l-0.6 1.4l-1.4 1.4l-3.2 1.9l-18.5 8.7l-20 10.5l-5.2 1.6l-9.1 0.7l-3.4 1.5l-9.4 6l-20.5 17.1l-32.9 29.4l-2.6 1.9l-1.6 0.6l-0.8 -0.4l-0.5 -1.3"/><path class="side" d="M187.3 514.3l-17.3 11.9l-2.6 2.3l-1.6 2.3l-0.1 1.4l0.9 0.9l3.7 1.8l9 2.8l5.2 4.1l1 1.5l-1.2 2.2l-4.5 4.8l-8.2 4.5l-1.6 3.9l-5.2 4.8l-2.3 2.8l-0.9 1.6l-0.1 1.9l0.6 1.3l1.4 1.5l4.7 3.5l9.1 6l6.1 3.2l0.9 1.1l1.6 4.5l1.3 1.8l10.3 6.7l0.3 0.8l-1.7 1.9l3.6 2.2l-1.6 2.5l-0.2 1.2"/><path class="side behind" d="M197.9 608l-0.3 1.7l-1 1.1l-5.3 3.1l-12.4 5l-4.6 0.7"/><path class="side" d="M174.3 619.6l-4.8 0.8l-3.2 1.2l-4.5 2.3l-13.1 8.5l-1.8 0.8l-5.8 1.6l-0.7 0.6l-0.8 2.9l-0.9 1.7l-6.8 9.3l-0.6 1.6l-0.4 4.7l-2.3 4.3l-0.3 1.5l0.2 0.7l2.3 2.2l10.1 5.3l1.2 1.5l-1.5 1.7l-7.5 4.1l-2.2 1.6l-3.1 3.5l-1.4 4.2l-2.3 14.7l-4.9 10.9l-0.1 1l0.8 2.1l-0.7 1.7l-3.5 2.8l-6 3l-9.4 3.5l-11.6 3.7l-2.2 1.2l-0.6 0.8l1.4 4.6l1.3 2.2l2.2 6.8l1.3 2.4l0.6 2.4l1.9 3.8l0.5 3.2l-0.6 2.9l-3.2 6.7l-1.8 5.9l-1.7 11.8l-0.2 4l0.3 3l1.4 2.9l3 2.7l10.1 7.5l6.7 4.1l9.9 4.7l17.1 5.1l5.4 2l0.4 0.5l0.1 1l-1.5 1.8l-0.1 1l3.6 2.9l0.4 0.9l-1.8 2.4l-0.1 0.9l3.7 2.7l0.3 0.9l-0.6 0.9l-5.6 4l-0.1 1l0.5 0.4l3.7 1.2l12.7 2.3l8.9 3.1l4.1 2.1l3.6 2.4l2.8 2.7l1.8 2.9l0.9 2.9l0.1 2.7l-0.5 2.4l-2.6 7.8l-0.6 3.9l0.1 2.8l1 4.8l3.5 6.8l1 3.5l0.5 6l-0.7 4.4l-2.7 5.3l-3.5 4.2l-1.9 1l-2.3 -1.5l-1.5 1.1l-5.5 7.7l-6.6 8.4l-2.3 3.5l-2 5.6l-0.4 5.7l0.7 4.8l3.1 8.6l0.1 1.5l-0.8 1l-4.2 1.8l-0.2 2.1l1 2.7l2.4 4.4l6.4 9.5l9.1 16l7.2 11.2l1.7 2l14.8 13.6l5 5.2l4.2 5.2l1.3 2.3l1.5 3.9l2.8 13.7l1.7 4l1.6 2.2l6.6 5.8l20.7 14.9l7.7 6.1l6.4 6.7l2.2 3.5l0.7 2l0.8 4.5l0 4.8l-0.9 5l-1.8 4.8l-5.6 9.4l-18.3 25.8l-2.8 5l-2.2 5.1l-1.6 5.2l-0.9 5.3l-0.2 5.7l0.3 5.8l1.7 8l1 2.2l2.8 4.2l5.8 6.4l15.5 14.6l5.3 6.6l19.5 38.4l2.9 7.2l2.1 11l2.5 21.2l1.6 9.3l2.2 7l4.9 11l2.3 6.3l1.2 5.4l0.9 6.2l0.6 10.2l-0.2 17.5l0.3 12.1l2.4 33l5.3 59.8l1.8 12.9l2.5 9.9l3.9 10l4.6 9.4l4.9 7.6l7.5 8.8l13.1 12.8l13.6 11.5l6.3 4.5l17.4 11.4l12.3 10.1l8.5 8.6l4.4 5.4l4.9 7.1l3.8 6.8"/><path class="side" d="M189.9 513.4l2.9 -0.2l6.8 1.9l9.7 1l6 1.5l2.4 1.7l0.6 1.6l0.6 3.5l0.9 1l1.5 0.8l18.6 4.3l11.7 4.1l8.1 1.5l13.3 1.4l5.9 0.1l2.9 0.6l5.1 2.5l1.3 1.4l1.2 2.3"/><path class="side behind" d="M289.4 544.4l2.4 2.6l5.8 2.5"/><path class="side" d="M297.6 549.5l8.3 2.5l15.4 6.3l3.7 2l7.3 4.9l12.4 5.1l10.5 6.2l5.2 2.1l3.6 0.8l16.1 1.6l14.8 3.3l14 2.5l17.4 1.4l17.6 2.9l3.4 1.1l2.2 1.3l4.5 5.5l3.1 1.7l18.4 3.7l17.6 1.8"/><path class="side behind" d="M493.1 606.2l17.5 0.1"/><path class="side behind" d="M514.1 606.6l8.7 0.7l11.9 0l15.5 3.6l10.5 1.6l14 -0.5l9.3 0.3l12.5 2.4l13.3 3.4l12.2 2l11.8 0.7l12.3 -0.6l5.2 0.2l17.6 3.6l5.9 0.4l11.9 1.9l7.6 0.5l12.4 1.6l25.3 1.5l15 2.8l9.8 2.3l10.2 0.7"/><path class="side" d="M767 635.7l6.9 0.4l3.2 0.5l4.6 1.5l2.1 1.5l0.7 1.5l0.5 3.6l2.5 1.5l0.9 2.7l2.2 1.4l1.2 3l1.8 1.2l0.7 0.9l0.7 4.7l2.2 6.3l0.7 5.1l2.4 2l0.9 3.4l2.4 2l1 3.5l2.4 2l0.9 3.4l2.5 2l0.9 3.3l1 0.8l3.5 1.1l1.1 3.2l0.7 0.9l14.9 1.1l2.4 1.3l9.5 7.1l8.6 0.7l10 2.2l1.8 0.9l2.4 2l3.3 1.3l3.1 2.8l3.9 0.3l2.1 1.6l1.7 2.4l1.7 4.8l2.2 1.5l0.5 1.8l-1.1 2.9l-5.5 3.8l-0.8 1l0.2 0.7l3.6 2.9l0.2 0.7l-0.5 1.8l0.6 0.8l15.4 10.7l-0.1 3l3.7 2.7l0.2 0.8l-0.5 1.9l0.6 0.7l3.4 2.2l0.2 0.8l-0.5 1.5l0.4 0.7l3.4 1.4l18.3 3.8l20.6 1.9l3.2 -0.8l5.4 2.6l0.9 0.2l0.1 -0.4l-2.2 -0.6l2.7 1.6l-1.9 -0.2l-3 -1l-3.7 -1.8l9.6 5.6"/><path class="side behind" d="M958.6 782.8l11 4.7"/><path class="main" pathLength="1" d="M187.3 514.3l-17.3 11.9l-2.6 2.3l-1.7 2.8l0.3 1.4l2.1 1.3l11.8 4l5.4 4.8l0.1 1l-2.7 4.2l-1.6 4.4l-6.7 5.6l-0.7 1.2l0.2 0.9l0.6 0.9l2.9 1.6l13 4.9l12.4 3.5l45.6 16.7l13.9 6.9l7.1 4.4l7.5 3.3l7.1 6.4l1.1 2.2l-0.4 1.7l-1.3 2l-12.3 12l-0.2 1.3l2.1 0.9l0.4 1l-3.8 6.2l-0.8 3l2.7 4.8l4.3 1.8l0.2 1.4l-1.4 4.7l0.2 2l1 1.4l4.7 3.3l1.4 1.5l1 2.4l0.7 5l1.5 2.1l3.9 3.7l4.7 2.7l13.2 4.8l10.5 3l0.5 1.1l-1.4 1.5l-0.3 0.9l0.7 0.9l1.6 0.8l14.5 3.5l6.7 1.3l15.5 4.4l5.5 2.4l8.7 5.1l3.1 3.4l3.6 8l1.9 3.5l3.3 3.4l12.9 8.1l11.3 5.8l4.2 2.5l3.3 2.8l2.8 4.6l1.3 1.1l2.7 0.7l4.3 -0.5l8.9 7.9l3.8 1.4l2.6 3.1l2.9 9.6l2.2 4.9l8.4 8.3l3.1 1.7l12.5 2.7l8.3 2.7l8.7 4l3.3 2.3l3.1 3.9l6.1 5.5l1.8 2.5l6.8 16.4l1.9 6l1.2 1.9l1.7 0.1l8 -2.5l4.2 -0.2l4.6 0.9l5.7 1.7l5.2 2.2l2.4 1.7l4.6 5.3l9.5 7.6l7.4 6.9l3.3 5.2l6.7 14.6l3.7 5.6l3.1 3.8l4.2 3.4l5.8 3.5l30.6 14.6l4.6 3.1l8.4 6.8l12.2 10.8l3.8 4l15.5 24.2l2.8 3.1l5.4 4.3l12.4 8.1l8.3 4.9l15.8 8.4l14.7 6.8l1.9 1.4l2.7 3.4l2.1 1.2l4.9 1.4l12.2 2.1l9.1 -1.1l4 0.5l11 3.5l8.4 3.3l29.9 14l12.7 5.1l11.1 3.4l9.3 3.3l2.1 -0.5l1.6 -2.8l1 -0.4l0.7 0.3l8.8 7l13.2 16.4l5.5 4.9l10.6 12.1l11.2 9.6l8.3 6.1l8.4 5.5l36.8 20.4l14.9 9.1l6.7 5l5.7 6l3.5 5.1l10.1 19.1l3.3 5.2l3.6 4.8l3.7 4.1l6.7 6.4l24 19.3l5.2 3.8l5.4 2.8l2.9 0.4l1 -0.3l0.5 -0.6l0 -1.7l-1 -2.8l1.1 -0.7l26.1 9.7"/><circle cx="187.3" cy="514.3" r="5"/></svg>
   </div>
-  <footer>First version · except for the rider profile, data is saved only in your browser</footer>
+  <nav class="wrap" aria-label="Main">
+    <a class="name" href="./" data-site-name>MTB Tours Map</a>
+    <a href="trail-map/">Trail map</a>
+    <a href="planner/">Tour planner</a>
+    <a href="rider-level/">Rider level</a>
+    <a class="button" href="profile/">My profile</a>
+  </nav>
+  <div class="intro wrap">
+    <h1>Plan mountain bike tours that fit your group</h1>
+    <p>Trails on a 3D map, riders with a level, and a day plan that suits them.</p>
+    <div class="actions">
+      <a class="button" href="trail-map/">Open the trail map</a>
+      <a class="button quiet" href="profile/">Create a rider profile</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="band guides">
+    <div class="wrap">
+      <h2>For guides</h2>
+      <div class="tools">
+        <a class="tool big" href="trail-map/">
+          <div>
+            <h3>3D trail map</h3>
+            <p>Upload a shapefile, GPX or KML and see distance, ascent, descent, gradients and the elevation profile. Set a level for each trail.</p>
+          </div>
+          <div>
+            <svg class="profile" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
+              <path fill="#0e2117" d="M0 29.6l38.1 6l23.8 4.9l9.5 2.7l14.3 2.4l28.6 2.4l19 3l9.6 0.4l52.4 5.3l19 2.9l19.1 0.7l4.7 0.9l14.3 4.5l19.1 3.3l4.7 1.9l9.5 1.8l9.6 3.3l19 4.5l19.1 3.2l14.3 1.4l42.8 10.1l28.6 4.6l14.3 1.6l42.8 7.9l4.8 1.3l19.1 7.9l14.2 2.8l14.3 5.6l19.1 3.4l14.3 1.8l9.5 2.2l14.3 1.7l19 4.5l19.1 3.6l9.5 2.6l23.8 4.4l57.2 6l23.8 4l38.1 7.4l4.7 1.4l28.6 5.1l33.4 4.2l14.2 3.3l9.6 4l4.7 1.2l9.6 3.7l19 3.9l33.3 5.6l14.3 3.7l19.1 2.5l14.3 3.4l9.5 3.8l4.8 0.9L1000 240L0 240z"/>
+              <path fill="none" stroke="#d3e67c" stroke-width="3" vector-effect="non-scaling-stroke" d="M0 29.6l38.1 6l23.8 4.9l9.5 2.7l14.3 2.4l28.6 2.4l19 3l9.6 0.4l52.4 5.3l19 2.9l19.1 0.7l4.7 0.9l14.3 4.5l19.1 3.3l4.7 1.9l9.5 1.8l9.6 3.3l19 4.5l19.1 3.2l14.3 1.4l42.8 10.1l28.6 4.6l14.3 1.6l42.8 7.9l4.8 1.3l19.1 7.9l14.2 2.8l14.3 5.6l19.1 3.4l14.3 1.8l9.5 2.2l14.3 1.7l19 4.5l19.1 3.6l9.5 2.6l23.8 4.4l57.2 6l23.8 4l38.1 7.4l4.7 1.4l28.6 5.1l33.4 4.2l14.2 3.3l9.6 4l4.7 1.2l9.6 3.7l19 3.9l33.3 5.6l14.3 3.7l19.1 2.5l14.3 3.4l9.5 3.8l4.8 0.9"/>
+            </svg>
+            <div class="figs">
+              <span><b class="num">8.4 km</b>distance</span>
+              <span><b class="num">955 m</b>descent</span>
+              <span><b class="num">1,931 m</b>highest point</span>
+            </div>
+            <span class="sample">Sample trail</span>
+          </div>
+        </a>
+        <a class="tool" href="planner/">
+          <h3>Tour planner</h3>
+          <p>Enter the group's level, downhill kilometres and metres of climbing, and get a suggested schedule.</p>
+          <ul class="day">
+            <li><time>09:30</time><span>Meet and bike check</span><span>30 min</span></li>
+            <li><time>10:00</time><span>Climb to the ridge</span><span>1 h 15</span></li>
+            <li><time>11:15</time><span>First descent</span><span>45 min</span></li>
+          </ul>
+          <span class="sample">Sample schedule</span>
+        </a>
+        <a class="tool" href="rider-level/">
+          <h3>Rider level</h3>
+          <p>Upload a rider's past rides (GPX) and get an estimate of their level from gradient and speed.</p>
+          <div class="meter">
+            <div><span>Climbing</span><span>Intermediate</span><i style="--v:46%;--c:#8fb69a"></i></div>
+            <div><span>Descending</span><span>Advanced</span><i style="--v:68%;--c:#d3e67c"></i></div>
+          </div>
+          <span class="sample">Sample rider</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band riders">
+    <div class="wrap">
+      <div>
+        <h2>For riders</h2>
+        <p>Create a profile, add your rides and send your guide a link with your level. Your rides stay private.</p>
+      </div>
+      <a class="button" href="profile/">Create a rider profile</a>
+    </div>
+  </section>
+</main>
+<footer class="band"><div class="wrap">First version. Except for the rider profile, data is saved only in your browser.</div></footer>
+<script src="config.js?v=4"></script>
+<script>
+  document.title = SITE.name;
+  document.querySelector('[data-site-name]').textContent = SITE.name;
+</script>
 </body>
 </html>
