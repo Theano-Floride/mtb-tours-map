@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Προφίλ αναβάτη</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <a class="brand" href="../">← <span data-site-name></span></a>
+    <button id="signOut" class="ghost" type="button" hidden>Αποσύνδεση</button>
+  </header>
+  <div id="message" class="message" role="status" hidden></div>
+
+  <section id="auth" class="card narrow" hidden>
+    <h1 id="authTitle"></h1>
+    <p class="muted">Ανέβασε τις βόλτες σου, δες το επίπεδό σου και στείλ' το στον οδηγό σου.</p>
+    <form id="authForm">
+      <label id="nameField">Όνομα που θα βλέπει ο οδηγός
+        <input id="name" maxlength="60" autocomplete="name"></label>
+      <label>Email <input id="email" type="email" autocomplete="email" required></label>
+      <label>Κωδικός (τουλάχιστον 8 χαρακτήρες)
+        <input id="password" type="password" minlength="8" required></label>
+      <button id="authSubmit"></button>
+      <button id="authSwitch" class="link" type="button"></button>
+    </form>
+  </section>
+
+  <section id="nameSetup" class="card narrow" hidden>
+    <h1>Πώς σε λένε;</h1>
+    <form id="nameForm">
+      <label>Όνομα που θα βλέπει ο οδηγός
+        <input id="newName" maxlength="60" autocomplete="name" required></label>
+      <button>Συνέχεια</button>
+    </form>
+  </section>
+
+  <div id="profile" hidden>
+    <h1 id="who"></h1>
+    <section class="card">
+      <div id="level"></div>
+      <div class="actions" style="margin-top:16px">
+        <label class="check"><input id="ebike" type="checkbox"> Οδηγώ e-bike</label>
+        <label class="check"><input id="trailsOnly" type="checkbox"> Κρίνε μόνο τα μονοπάτια</label>
+      </div>
+      <p id="surfaceNote" class="muted" hidden></p>
+      <button id="surfaceRetry" class="ghost" type="button" hidden>Δοκίμασε ξανά</button>
+    </section>
+
+    <section class="card">
+      <h2>Link για τον οδηγό</h2>
+      <p class="muted">Όποιος έχει το link βλέπει το όνομα, το επίπεδο και τα σύνολά σου. Δεν βλέπει βόλτες, τοποθεσίες ή email.</p>
+      <div id="shareOff"><button id="shareCreate" type="button">Φτιάξε link</button></div>
+      <div id="shareOn" hidden>
+        <div class="actions">
+          <input id="shareUrl" readonly aria-label="Link για τον οδηγό">
+          <button id="shareCopy" type="button">Αντιγραφή</button>
+        </div>
+        <button id="shareStop" class="link" type="button">Σταμάτα την κοινή χρήση</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Οι βόλτες μου</h2>
+      <p class="muted">Αρχεία GPX ή FIT με ώρα και υψόμετρο. Μόνο εσύ τα βλέπεις. Για να ξεχωρίσουμε μονοπάτι από δρόμο, σημεία της διαδρομής στέλνονται στο OpenStreetMap χωρίς το όνομά σου.</p>
+      <input id="files" type="file" multiple>
+      <label id="filesLabel" class="button" for="files" style="display:inline-flex">Πρόσθεσε βόλτες</label>
+      <ul id="rides" class="rides"></ul>
+    </section>
+
+    <button id="deleteAccount" class="link" type="button">Διαγραφή λογαριασμού</button>
+    <section id="deleteConfirm" class="card" hidden>
+      <p>Θα σβηστούν οριστικά το προφίλ, οι βόλτες και τα αρχεία σου. Δεν γίνεται αναίρεση.</p>
+      <div class="actions">
+        <button id="deleteYes" type="button">Ναι, σβήσε τα όλα</button>
+        <button id="deleteNo" class="ghost" type="button">Άκυρο</button>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="../config.js"></script>
+<script src="../lib/supabase.js"></script>
+<script src="../rider-level/engine.js"></script>
+<script src="level-card.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
