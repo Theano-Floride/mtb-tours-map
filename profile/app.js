@@ -262,7 +262,10 @@
   });
 
   $('forgot').onclick = busy($('forgot'), async () => {
-    if (!$('email').reportValidity()) return;
+    if (!$('email').value.trim() || !$('email').checkValidity()) {
+      $('email').focus();
+      return say('Γράψε πρώτα το email σου στο πεδίο πάνω και πάτα ξανά το κουμπί.', true);
+    }
     await must(db.auth.resetPasswordForEmail($('email').value.trim(), { redirectTo: location.href.split('#')[0] }));
     say('Αν υπάρχει λογαριασμός με αυτό το email, σου στείλαμε link για νέο κωδικό. Κοίτα και στα ανεπιθύμητα.');
   });

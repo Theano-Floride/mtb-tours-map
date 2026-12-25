@@ -9,6 +9,9 @@ Riders sign up, upload GPX/FIT rides and send a guide a link that shows only the
 - `../supabase/migrations/`: tables, access rules and sharing functions
 - `../config.js`: site name, Supabase URL and publishable key
 
+When you change a script or stylesheet, raise the `?v=` number wherever a page loads it. Browsers keep
+these files for about 10 minutes, and a new page running an old script leaves buttons that do nothing.
+
 ## Turning it on
 
 1. Run the migration in the Supabase project.
