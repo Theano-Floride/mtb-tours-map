@@ -13,8 +13,8 @@ Riders sign up, upload GPX/FIT rides and send a guide a link that shows only the
 
 1. Run the migration in the Supabase project.
 2. Put the project URL and **publishable** key in `config.js`. Never a secret or `service_role` key: this repo is public.
-3. In Supabase under Authentication, set the Site URL and allowed redirect to the live address.
-4. Until an email service is connected, turn off "Confirm email": Supabase's built-in email only reaches members of the Supabase team. Password reset has to wait for the same reason.
+3. In Supabase under Authentication > URL Configuration, set the Site URL to the live `profile/` address. Confirmation links land there.
+4. Supabase's built-in email only reaches members of the Supabase team, so only they can sign up while "Confirm email" is on. To let other riders in, connect an email service (or, for a small test, turn "Confirm email" off). Password reset waits for the email service too.
 
 ## Known limits
 

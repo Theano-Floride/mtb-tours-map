@@ -28,6 +28,7 @@
     user_already_exists: 'Υπάρχει ήδη λογαριασμός με αυτό το email. Πάτησε «Έχω ήδη λογαριασμό».',
     weak_password: 'Ο κωδικός είναι πολύ εύκολος. Δοκίμασε μεγαλύτερο.',
     email_not_confirmed: 'Άνοιξε πρώτα το email επιβεβαίωσης που σου στείλαμε.',
+    email_address_not_authorized: 'Τα προφίλ είναι ακόμα σε δοκιμή, οπότε δεν μπορούν να γραφτούν νέοι αναβάτες.',
     email_address_invalid: 'Το email δεν φαίνεται σωστό.',
     over_request_rate_limit: 'Πολλές προσπάθειες. Περίμενε λίγα λεπτά.',
     over_email_send_rate_limit: 'Πολλές προσπάθειες. Περίμενε λίγα λεπτά.',
@@ -226,11 +227,13 @@
 
   $('authForm').onsubmit = busy($('authSubmit'), async () => {
     const credentials = { email: $('email').value.trim(), password: $('password').value };
-    const { session } = await must(signingUp
+    const { session, user: account } = await must(signingUp
       ? db.auth.signUp({ ...credentials, options: {
         data: { display_name: $('name').value.trim() }, emailRedirectTo: location.href.split('#')[0] } })
       : db.auth.signInWithPassword(credentials));
     $('password').value = '';
+    // With email confirmation on, Supabase answers a taken email with an account without identities.
+    if (!session && account?.identities?.length === 0) return say(ERRORS.user_already_exists, true);
     if (!session) return say('Σου στείλαμε email. Άνοιξε το link που έχει μέσα για να ενεργοποιηθεί το προφίλ σου.');
     await open(session);
   });
@@ -318,12 +321,19 @@
   // ---------- start ----------
 
   document.querySelector('[data-site-name]').textContent = SITE.name;
+  // A used or expired confirmation link comes back with an error after the #.
+  const linkFailed = new URLSearchParams(location.hash.slice(1)).has('error');
   drawAuth();
   if (!configured) {
     say('Τα προφίλ δεν έχουν ενεργοποιηθεί ακόμα.');
   } else {
     db.auth.getSession()
       .then(({ data }) => open(data.session))
+      .then(() => {
+        if (!linkFailed) return;
+        history.replaceState(null, '', location.pathname);
+        if (!user) say('Το link του email έληξε ή έχει ήδη χρησιμοποιηθεί. Δοκίμασε να συνδεθείς.', true);
+      })
       .catch((error) => say(explain(error), true));
   }
 }
