@@ -5,13 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rider profile</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../theme.css?v=1">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
-<body>
+<body class="contours">
+<div class="site-bar"><nav class="site-nav" aria-label="Main">
+  <a class="name" href="../" data-site-name>MTB Tours Map</a>
+  <a href="../trail-map/">Trail map</a>
+  <a href="../planner/">Tour planner</a>
+  <a href="../rider-level/">Rider level</a>
+  <a class="button" href="../profile/" aria-current="page">My profile</a>
+</nav></div>
 <main>
   <header>
-    <a class="brand" href="../">← <span data-site-name></span></a>
     <button id="signOut" class="ghost" type="button" hidden>Sign out</button>
   </header>
   <div id="message" class="message" role="status" hidden></div>

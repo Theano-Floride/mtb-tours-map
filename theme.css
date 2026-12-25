@@ -1,0 +1,11 @@
+/* Shared look of the site: colours, type, top navigation. */
+:root { color-scheme:dark; --night:#07120c; --forest:#0e2117; --moss:#1a3727; --edge:#2f5540; --bone:#ecf1e4; --mist:#adc2b0; --lichen:#d3e67c; --on-lichen:#10200f; }
+.site-nav { display:flex; align-items:center; gap:8px 28px; max-width:1240px; margin-inline:auto; padding-block:18px; width:100%; font:500 17px/1.55 Barlow,system-ui,sans-serif; }
+.site-nav a { display:inline-flex; align-items:center; min-height:44px; color:var(--bone); text-decoration:none; }
+.site-nav a:not(.button):hover, .site-nav [aria-current] { color:var(--lichen); }
+.site-nav .name { font:700 1.55rem/1.05 "Barlow Condensed","Arial Narrow",sans-serif; margin-right:auto; }
+.site-nav .button { justify-content:center; min-height:48px; padding:0 22px; border-radius:6px; background:var(--lichen); color:var(--on-lichen); font-weight:600; white-space:nowrap; }
+.site-nav .button:hover { background:#e2f09d; }
+.contours { background:linear-gradient(rgb(7 18 12 / .84) 0 0), var(--night) url(home/contours.svg) 50% 0/max(1700px,100%) auto; }
+@media (max-width:760px) { .site-nav a:not(.name, .button) { display:none; } }
+.site-bar { padding-inline:max(5vw,20px); }

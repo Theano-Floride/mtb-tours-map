@@ -7,18 +7,13 @@
 <meta name="description" content="3D terrain map for mountain bike guides: upload trail shapefiles, GPX or KML, see distance, climbing, descent and slope profile, and set a level per trail.">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../theme.css?v=1">
 <style>
-/* VOICE work tool for a mountain bike guide: calm, dense, exact
-   IDEA a trail-centre signboard: coloured grade dots, big km and metres
-   PICTURE the 3D terrain map with trails draped on it, slope-coloured profile under it
-   COLOUR white panels, ink #14201a, blaze orange #ff5b14; grades green/blue/red/black
-   TYPE Barlow Condensed for figures and names, Inter for text
-   LAYOUT sidebar library left, map right, trail sheet under the map; stacks on phones */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121614);--panel:light-dark(#f3f5f2,#1b201d);--line:light-dark(#d9ddd7,#2e3531);--ink:light-dark(#14201a,#e9eee9);--mute:light-dark(#5b665f,#9aa59e);--accent:#ff5b14;--g1:#2e9e4f;--g2:#1f6fd1;--g3:#d7263d;--g4:light-dark(#151515,#f2f2f2);--g0:#8a8f98}
+:root{--bg:var(--night);--panel:var(--forest);--line:var(--edge);--ink:var(--bone);--mute:var(--mist);--accent:var(--lichen);--g1:#4cc47c;--g2:#5fa3f7;--g3:#f2606c;--g4:#f2f2f2;--g0:#9aa69d}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:100%;overflow:hidden}
 h1,h2,.fig-n{font-family:"Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:-.01em;margin:0}
 h1{font-size:30px;line-height:1.05}
 h2{font-size:26px;line-height:1.1}
@@ -26,7 +21,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 button:hover{border-color:var(--ink)}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-lichen);font-weight:600}
 select,input[type=text],input[type=search],textarea{min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 aside{border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
 .side-top{padding:18px 16px 12px;display:grid;gap:12px;border-bottom:1px solid var(--line)}
@@ -93,12 +88,18 @@ dialog label{display:grid;gap:4px;font-size:14px}
  .cols{grid-template-columns:minmax(0,1fr)}
  #sheet{max-height:none}
 }
+.home{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0 0;color:var(--mute);text-decoration:none;font-weight:500}
+.home:hover{color:var(--accent)}
+.maplibregl-ctrl-group{background:var(--forest)}.maplibregl-ctrl-group button{min-height:0;padding:0;border-radius:0;background:none}.maplibregl-ctrl-group button+button{border-top:1px solid var(--line)}.maplibregl-ctrl-icon{filter:invert(1) hue-rotate(180deg)}
+.maplibregl-ctrl.maplibregl-ctrl-attrib{background:rgb(7 18 12/.75);color:var(--bone)}.maplibregl-ctrl-attrib a{color:var(--bone)!important}.maplibregl-ctrl-attrib-button{filter:invert(1)}
+.maplibregl-ctrl-scale{background:rgb(7 18 12/.7);color:var(--bone);border-color:var(--bone)}
 </style>
 </head>
 <body>
-<aside>
+<aside class="contours">
   <div class="side-top">
     <div>
+      <a class="home" href="../">←&nbsp;<span data-site-name>MTB Tours Map</span></a>
       <h1>Trail map</h1>
       <p class="sub">Upload trails, check the numbers, set the level.</p>
     </div>
@@ -148,7 +149,9 @@ dialog label{display:grid;gap:4px;font-size:14px}
 <script src="lib/shp.min.js"></script>
 <script src="lib/togeojson.umd.js"></script>
 <script src="terrain.js"></script>
+<script src="../config.js?v=4"></script>
+<script>document.querySelector('[data-site-name]').textContent = SITE.name;</script>
 <script src="samples/samples.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
