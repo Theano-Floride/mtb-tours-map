@@ -69,10 +69,24 @@
   .riders { background:var(--moss); padding-block:clamp(44px,6vw,84px); }
   .riders .wrap { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:24px 48px; }
   .riders p { font-size:1.1rem; margin-top:12px; color:#c9d8c9; }
+  .next { padding-block:clamp(48px,7vw,96px); }
+  .next h2 + p { margin-top:12px; font-size:1.1rem; }
+  .places { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(36px,4vw,48px) clamp(28px,5vw,72px); margin-top:clamp(28px,4vw,48px); }
+  .places h3 { color:var(--lichen); margin-bottom:14px; }
+  .places ul { list-style:none; margin:0; padding:0; }
+  .places li { border-top:1px solid var(--edge); }
+  .place { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 20px; padding:18px 0; text-decoration:none; }
+  .place .name { font-size:1.5rem; }
+  .place:hover .name, .place:hover .site { color:var(--lichen); }
+  .place .fact { grid-column:2; grid-row:1/span 4; text-align:right; color:var(--mist); font-size:.9rem; }
+  .place .where { color:var(--mist); font-size:.95rem; }
+  .place .site { font-weight:500; font-size:.95rem; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+  .next .sample { margin-top:28px; }
+
   footer { padding-block:32px; color:var(--mist); font-size:.92rem; }
 
   @media (max-width:760px) {
-    .tools, .big { grid-template-columns:minmax(0,1fr); }
+    .tools, .big, .places { grid-template-columns:minmax(0,1fr); }
   }
   @media (max-aspect-ratio:4/5) { .intro { padding-top:20px; gap:14px; } }
   @media (prefers-reduced-motion:no-preference) {
@@ -161,6 +175,96 @@
         <p>Create a profile, add your rides and send your guide a link with your level. Your rides stay private.</p>
       </div>
       <a class="button" href="profile/">Create a rider profile</a>
+    </div>
+  </section>
+
+  <section class="band next" id="destinations">
+    <div class="wrap">
+      <h2>Your next destination</h2>
+      <p>Ideas for your next enduro or downhill trip. Tap a place to open its website.</p>
+      <div class="places">
+        <div>
+          <h3>Bike parks and downhill</h3>
+          <ul>
+            <li><a class="place" href="https://www.whistler.com/activities/biking/bike-park/" target="_blank" rel="noopener">
+              <span class="name">Whistler Mountain Bike Park</span>
+              <span class="where">Canada, June to October</span>
+              <p>Lift-served trails from first-timer green to double black, plus the jump lines.</p>
+              <span class="site">whistler.com</span>
+              <span class="fact"><b class="num">1,490 m</b>vertical</span>
+            </a></li>
+            <li><a class="place" href="https://en.portesdusoleil.com/activities/summer/bikeparks.html" target="_blank" rel="noopener">
+              <span class="name">Portes du Soleil</span>
+              <span class="where">France and Switzerland, June to September</span>
+              <p>Five bike parks in one lift network, including Morzine, Les Gets and Châtel.</p>
+              <span class="site">portesdusoleil.com</span>
+              <span class="fact"><b class="num">600 km</b>of trails</span>
+            </a></li>
+            <li><a class="place" href="https://bikepark.saalfelden-leogang.com/en" target="_blank" rel="noopener">
+              <span class="name">Epic Bikepark Leogang</span>
+              <span class="where">Austria, May to early November</span>
+              <p>Ride the World Cup downhill track, or start on the easier lines beside it.</p>
+              <span class="site">saalfelden-leogang.com</span>
+              <span class="fact"><b class="num">120 km</b>of trails</span>
+            </a></li>
+            <li><a class="place" href="https://www.bikeparkwales.com/" target="_blank" rel="noopener">
+              <span class="name">BikePark Wales</span>
+              <span class="where">United Kingdom, all year</span>
+              <p>Minibus uplift to the summit, with trails from green to black and pro lines.</p>
+              <span class="site">bikeparkwales.com</span>
+              <span class="fact"><b class="num">40+</b>trails</span>
+            </a></li>
+            <li><a class="place" href="https://queenstown.skyline.co.nz/things-to-do/mountain-bike-uplift/bike-park-info" target="_blank" rel="noopener">
+              <span class="name">Queenstown Bike Park</span>
+              <span class="where">New Zealand, gondola September to May</span>
+              <p>A gondola from town straight to the trails, in season while the Alps are under snow.</p>
+              <span class="site">skyline.co.nz</span>
+              <span class="fact"><b class="num">450 m</b>vertical</span>
+            </a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Enduro and mountain trails</h3>
+          <ul>
+            <li><a class="place" href="https://www.finaleoutdoor.com/en" target="_blank" rel="noopener">
+              <span class="name">Finale Ligure</span>
+              <span class="where">Italy, busiest in spring and October</span>
+              <p>Fast, rocky limestone trails above the sea, and a regular stop of the enduro world series.</p>
+              <span class="site">finaleoutdoor.com</span>
+              <span class="fact"><b class="num">200+</b>trails</span>
+            </a></li>
+            <li><a class="place" href="https://www.visitmadeira.com/en-gb/what-to-do/activities/search/mountain-biking" target="_blank" rel="noopener">
+              <span class="name">Madeira</span>
+              <span class="where">Portugal, all year</span>
+              <p>Steep island trails with plenty of shuttle companies. Check the permit rules before you ride.</p>
+              <span class="site">visitmadeira.com</span>
+              <span class="fact"><b class="num">1,800 m</b>mountains</span>
+            </a></li>
+            <li><a class="place" href="https://forestryandland.gov.scot/visit/forest-parks/tweed-valley-forest-park/mountain-biking" target="_blank" rel="noopener">
+              <span class="name">Tweed Valley</span>
+              <span class="where">Scotland, United Kingdom</span>
+              <p>Trail centre loops at Glentress and four technical downhill tracks at Innerleithen.</p>
+              <span class="site">forestryandland.gov.scot</span>
+              <span class="fact"><b class="num">75 km</b>at Glentress</span>
+            </a></li>
+            <li><a class="place" href="https://soelden.com/biking" target="_blank" rel="noopener">
+              <span class="name">Bike Republic Sölden</span>
+              <span class="where">Austria, from June</span>
+              <p>Gondolas up to 2,787 m, natural singletrack and signposted enduro routes.</p>
+              <span class="site">soelden.com</span>
+              <span class="fact"><b class="num">30 km</b>of singletrack</span>
+            </a></li>
+            <li><a class="place" href="https://trailforks.com/region/troodos" target="_blank" rel="noopener">
+              <span class="name">Troodos</span>
+              <span class="where">Cyprus</span>
+              <p>The mountains in the picture at the top of this page, with trails starting as high as 1,820 m.</p>
+              <span class="site">trailforks.com</span>
+              <span class="fact"><b class="num">45 km</b>of trails</span>
+            </a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="sample">Seasons and figures checked in December 2026. Confirm dates on each website before you book.</p>
     </div>
   </section>
 </main>
