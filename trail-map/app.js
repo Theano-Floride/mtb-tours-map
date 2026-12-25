@@ -78,7 +78,7 @@ map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 const emptyFC = { type: 'FeatureCollection', features: [] };
 map.on('load', () => {
   map.setTerrain({ source: 'dem', exaggeration: settings.exag });
-  try { map.setSky({ 'sky-color': '#8fbfe8', 'horizon-color': '#e6eef4', 'fog-color': '#ffffff', 'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.7 }); } catch (e) { /* older engines */ }
+  try { map.setSky({ 'sky-color': '#0a1a11', 'horizon-color': '#254633', 'fog-color': '#254633', 'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.7 }); } catch (e) { /* older engines */ }
   map.addSource('trails', { type: 'geojson', data: emptyFC });
   map.addSource('selslope', { type: 'geojson', data: emptyFC });
   map.addSource('ends', { type: 'geojson', data: emptyFC });
@@ -89,7 +89,7 @@ map.on('load', () => {
   map.addLayer({ id: 'sel-line', type: 'line', source: 'selslope', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 6 } });
   map.addLayer({ id: 'trails-hit', type: 'line', source: 'trails', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 } });
   map.addLayer({ id: 'ends', type: 'circle', source: 'ends', paint: { 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
-  map.addLayer({ id: 'cursor', type: 'circle', source: 'cursor', paint: { 'circle-radius': 8, 'circle-color': '#ff5b14', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+  map.addLayer({ id: 'cursor', type: 'circle', source: 'cursor', paint: { 'circle-radius': 8, 'circle-color': '#d3e67c', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
   map.on('click', 'trails-hit', (e) => select(e.features[0].properties.id, false));
   map.on('mouseenter', 'trails-hit', () => (map.getCanvas().style.cursor = 'pointer'));
   map.on('mouseleave', 'trails-hit', () => (map.getCanvas().style.cursor = ''));
@@ -311,7 +311,7 @@ function drawProfile() {
   lo = Math.floor(lo / yStep) * yStep; hi = Math.ceil(hi / yStep) * yStep;
   const X = (d) => L + (d / dMax) * (W - L - Rm), Y = (e) => T + (1 - (e - lo) / (hi - lo)) * (H - T - B);
   const ink = getComputedStyle(c).color, mute = css('--mute'), line = css('--line');
-  g.font = '12px Inter, sans-serif'; g.lineWidth = 1;
+  g.font = '12px Barlow, sans-serif'; g.lineWidth = 1;
   g.fillStyle = mute; g.strokeStyle = line; g.textAlign = 'right'; g.textBaseline = 'middle';
   for (let e = lo; e <= hi + 0.01; e += yStep) { g.beginPath(); g.moveTo(L, Y(e)); g.lineTo(W - Rm, Y(e)); g.stroke(); g.fillText(m0(e) + ' m', L - 6, Y(e)); }
   const xStep = nice(dMax, W < 520 ? 4 : 8);
@@ -329,7 +329,7 @@ function drawProfile() {
     const d = ((profileHover - L) / (W - L - Rm)) * dMax;
     pt = p.reduce((a, q) => (Math.abs(q[0] - d) < Math.abs(a[0] - d) ? q : a));
     g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.moveTo(X(pt[0]), T); g.lineTo(X(pt[0]), H - B); g.stroke();
-    g.fillStyle = '#ff5b14'; g.beginPath(); g.arc(X(pt[0]), Y(pt[1]), 5, 0, 7); g.fill();
+    g.fillStyle = '#d3e67c'; g.beginPath(); g.arc(X(pt[0]), Y(pt[1]), 5, 0, 7); g.fill();
     ro.textContent = `${(pt[0] / 1000).toFixed(2)} km · ${m0(pt[1])} m · ${pt[2] > 0 ? '+' : ''}${pt[2].toFixed(0)}%`;
   } else ro.textContent = 'Hover the profile to find a point on the map';
   if (map.getSource('cursor')) map.getSource('cursor').setData(pt ? { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [pt[3], pt[4]] } } : emptyFC);

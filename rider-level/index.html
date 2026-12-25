@@ -3,26 +3,26 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rider level estimator</title>
 <meta name="claude:search" content="A tool for mountain bike guides that reads a rider's past rides from GPX or FIT files, shows each ride on a topo or satellite map coloured by surface, gradient or speed, draws its elevation profile coloured by gradient, marks asphalt road, dirt road and trail from OpenStreetMap, with a Trails only switch to judge the level on trail stretches alone, and estimates their level from Beginner to Expert. It measures climbing speed and descending speed against slope, shows a level scale with separate climbing and descending markers, a speed-by-gradient chart and plain reasons. Similar to a ride analysis or rider assessment tool.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#141517,#eceef0);--mute:light-dark(#5b6068,#9aa0a8);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--sup:light-dark(#2f6f5e,#5fb39b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--bg:var(--night);--card:var(--forest);--ink:var(--bone);--mute:var(--mist);--line:var(--edge);--ui:var(--lichen);--acc:#ff9a5c;--sup:#7cc79a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
-main{max-width:1240px;margin:0 auto;padding:24px 20px 60px}
-h1{font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:500;margin:0 0 6px}
-h2{font-size:20px;font-weight:500;margin:0 0 12px}
+body{margin:0;color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:calc(1240px + 2*max(5vw,20px));margin:0 auto;padding:16px max(5vw,20px) 60px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;margin:0 0 6px}
+h2{font-size:26px;line-height:1.1;font-weight:700;margin:0 0 12px}
 p{margin:0 0 10px;max-width:70ch}.mute{color:var(--mute);font-size:14px}
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0}
-label.btn,button{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:500 16px Geist,sans-serif;cursor:pointer}
-button.ghost{background:transparent;color:var(--ink)}
+label.btn,button{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--ui);background:var(--ui);color:var(--on-lichen);font:500 16px Barlow,sans-serif;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--mute)}
+h1,h2,.lvl,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
 label.chk{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ui)}
+:focus-visible{outline:3px solid var(--ui);outline-offset:2px}
 #drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--mute)}
-#drop.over{border-color:var(--acc);color:var(--ink)}
+#drop.over{border-color:var(--ui);color:var(--ink)}
 .hero{background:var(--card);border-radius:14px;padding:24px 20px;margin:18px 0}
-.lvl{font-size:clamp(40px,8vw,72px);line-height:1;font-weight:700;color:var(--acc)}
+.lvl{font-size:clamp(40px,8vw,72px);line-height:1;font-weight:700;color:var(--ui)}
 .conf{font-size:15px;color:var(--mute);margin-top:6px}
 .scale{position:relative;margin:56px 0 30px;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line),var(--line))}
 .ticks{display:grid;grid-template-columns:repeat(4,1fr);margin-top:-22px;font-size:14px;color:var(--mute)}
@@ -33,7 +33,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 .mk.d{top:auto;bottom:-36px}.mk.d b{margin:0 auto 2px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
 .card{background:var(--card);border-radius:14px;padding:20px}
-.big{font-size:34px;font-weight:500;line-height:1.1}
+.big{font-size:38px;font-weight:700;line-height:1.1}
 .row{display:grid;grid-template-columns:8.5em 1fr 4.5em;gap:10px;align-items:center;margin:10px 0;font-size:14px}
 .bar{position:relative;height:22px;background:var(--bg);border-radius:4px}
 .bar i{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:4px}
@@ -50,7 +50,15 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;p
 #map{height:min(420px,60vh);border-radius:10px;background:var(--bg);margin-top:8px;z-index:0}
 .seg{display:inline-flex;gap:0;margin-left:auto}.seg button{min-height:36px;padding:0 12px;font-size:14px;background:transparent;color:var(--ink);border-color:var(--line);border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .mhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.mhead h2{margin:0}
-</style><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+</style><link rel="stylesheet" href="../theme.css?v=1"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="contours">
+<div class="site-bar"><nav class="site-nav" aria-label="Main">
+  <a class="name" href="../" data-site-name>MTB Tours Map</a>
+  <a href="../trail-map/">Trail map</a>
+  <a href="../planner/">Tour planner</a>
+  <a href="../rider-level/" aria-current="page">Rider level</a>
+  <a class="button" href="../profile/">My profile</a>
+</nav></div>
+
 <main>
 <h1>Rider level estimator</h1>
 <p class="mute">Add one or more past rides from the same rider (GPX or FIT with time and elevation). Files stay in your browser.</p>
@@ -92,6 +100,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;p
 </details>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="../config.js?v=4"></script>
+<script>document.querySelector('[data-site-name]').textContent = SITE.name;</script>
 <script src="engine.js?v=4"></script>
 <script>
 {

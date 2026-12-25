@@ -1,26 +1,20 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MTB group tour planner</title>
-<meta name="claude:search" content="A planner for mountain bike guides that builds a group tour from graded trails. Pick a group level, a target downhill distance and metres of climbing, and it suggests up to three loops with an elevation profile and a timed day schedule. Looks like a trailhead sign board with colour-coded trail grades. Also: ride planner, MTB itinerary builder.">
+<meta name="claude:search" content="A planner for mountain bike guides that builds a group tour from graded trails. Pick a group level, a target downhill distance and metres of climbing, and it suggests up to three loops with an elevation profile and a timed day schedule. Dark forest green look, like a trailhead sign board with colour-coded trail grades. Also: ride planner, MTB itinerary builder.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: practical guide's tool, calm and exact, like a good trail map
-   IDEA: the trailhead sign board: grade colours, distances, arrows
-   PICTURE: the planned loop's elevation profile, coloured by trail grade, over the timed schedule
-   COLOUR and TYPE: spruce band, white map paper, signal orange accent; Barlow Condensed + Barlow
-   LAYOUT: spruce control band, profile full width, schedule left and trail library right */
-:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#0f1714);--ink:light-dark(#16201c,#e8eee9);--mut:light-dark(#5d6b65,#9db0a7);--line:light-dark(#dfe4df,#24332d);--card:light-dark(#fff,#14201b);--band:#123b2f;--acc:#ff6a13;--g1:#1f9d55;--g2:#1d6fe0;--g3:#d7263d;--g4:light-dark(#111,#f2f2f2);--g5:light-dark(#111,#f2f2f2);--climb:light-dark(#8a958f,#6f7f78)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--bg:var(--night);--ink:var(--bone);--mut:var(--mist);--line:var(--edge);--card:var(--forest);--acc:var(--lichen);--g1:#4cc47c;--g2:#5fa3f7;--g3:#f2606c;--g4:#f2f2f2;--climb:#8fb69a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px;margin-bottom:12px}
 .band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
-.top{background:var(--band);color:#f3f7f4}.top p{margin:6px 0 18px;color:#b9d0c6;max-width:70ch}
+.top{padding-top:12px}.top p{margin:6px 0 18px;color:var(--mist);max-width:70ch}
 .wrap{max-width:1240px;margin:0 auto}
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
-.ctl label{display:grid;gap:4px;font-size:14px;color:#cfe1d8}
-input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #3d6b5c;background:#0d2c23;color:#fff;width:100%}
+.ctl label{display:grid;gap:4px;font-size:14px;color:var(--mist)}
+input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #56806a;background:var(--moss);color:var(--bone);width:100%}
 .ctl .chk{display:flex;align-items:center;gap:10px;min-height:44px}.chk input{width:22px;min-height:22px;accent-color:var(--acc)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .opts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
@@ -28,7 +22,7 @@ input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border
 .opt[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
 .stat b{display:block;font:700 clamp(28px,4vw,40px)/1 'Barlow Condensed',sans-serif;white-space:nowrap}.stat span{font-size:14px;color:var(--mut)}
-.off{color:var(--acc);font-weight:600}
+.off{color:#ffb07a;font-weight:600}
 .fig{position:relative;min-height:300px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,48px)}
@@ -44,11 +38,20 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:6px 8px;b
 th{font-size:13px;color:var(--mut);font-weight:600}td.n{text-align:end;white-space:nowrap}
 td select{background:var(--card);color:var(--ink);border-color:var(--line);min-height:38px;padding:4px 6px;font-size:15px}
 .note{font-size:14px;color:var(--mut)}.imp{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px}.imp .note{flex:1 1 280px;margin:0}
+[hidden]{display:none!important}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}.btn input{position:absolute;opacity:0;width:1px;height:1px}.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}.empty{padding:30px;text-align:center;color:var(--mut)}
 .ass ol{padding-inline-start:20px;max-width:80ch}.ass li{margin-bottom:6px}.ass li b{color:var(--acc)}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+</style><link rel="stylesheet" href="../theme.css?v=1"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="contours">
+<div class="site-bar"><nav class="site-nav" aria-label="Main">
+  <a class="name" href="../" data-site-name>MTB Tours Map</a>
+  <a href="../trail-map/">Trail map</a>
+  <a href="../planner/" aria-current="page">Tour planner</a>
+  <a href="../rider-level/">Rider level</a>
+  <a class="button" href="../profile/">My profile</a>
+</nav></div>
+
 <header class="band top"><div class="wrap">
 <h1>Group tour planner</h1>
 <p>Set the group and the day you want. The planner links graded trails into loops from the village and times the day.</p>
@@ -79,6 +82,8 @@ pre,.scroll{overflow-x:auto}
 <li><b>Loaded libraries.</b> Trail ends within 150 m of each other count as one junction, numbered from the lowest. The lowest junction with two or more trails is the default start. Downhill and Mixed trails with more descent than climbing count as descents, ridden in the drawn direction. Trails without a level are left out of descents and kept as climbs.</li>
 </ol></section>
 </div></main>
+<script src="../config.js?v=4"></script>
+<script>document.querySelector('[data-site-name]').textContent = SITE.name;</script>
 <script>
 {
 let N={V:{n:'Village',e:600},C:{n:'Chapel',e:900},S:{n:'Saddle',e:1250},R:{n:'Ridge',e:1550},L:{n:'Lake',e:1050},T:{n:'Gondola top',e:1800}};
