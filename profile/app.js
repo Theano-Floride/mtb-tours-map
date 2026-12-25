@@ -37,18 +37,18 @@
   }
 
   const ERRORS = {
-    invalid_credentials: 'Λάθος email ή κωδικός.',
-    user_already_exists: 'Υπάρχει ήδη λογαριασμός με αυτό το email. Πάτησε «Έχω ήδη λογαριασμό».',
-    weak_password: 'Ο κωδικός είναι πολύ εύκολος. Δοκίμασε μεγαλύτερο.',
-    email_not_confirmed: 'Άνοιξε πρώτα το email επιβεβαίωσης που σου στείλαμε.',
-    email_address_not_authorized: 'Τα προφίλ είναι ακόμα σε δοκιμή, οπότε δεν μπορούν να γραφτούν νέοι αναβάτες.',
-    email_address_invalid: 'Το email δεν φαίνεται σωστό.',
-    over_request_rate_limit: 'Πολλές προσπάθειες. Περίμενε λίγα λεπτά.',
-    over_email_send_rate_limit: 'Στάλθηκαν πολλά email. Δοκίμασε ξανά σε μία ώρα.',
-    same_password: 'Αυτός είναι ο παλιός σου κωδικός. Βάλε έναν καινούριο.',
+    invalid_credentials: 'Wrong email or password.',
+    user_already_exists: 'There is already an account with this email. Press “I already have an account”.',
+    weak_password: 'This password is too easy to guess. Try a longer one.',
+    email_not_confirmed: 'First open the confirmation email we sent you.',
+    email_address_not_authorized: 'Profiles are still being tested, so new riders can’t sign up yet.',
+    email_address_invalid: 'This email doesn’t look right.',
+    over_request_rate_limit: 'Too many attempts. Wait a few minutes.',
+    over_email_send_rate_limit: 'Too many emails were sent. Try again in an hour.',
+    same_password: 'This is your old password. Choose a new one.',
   };
   const explain = (error) => ERRORS[error.code]
-    || (/fetch|network/i.test(error.message) ? 'Δεν υπάρχει σύνδεση. Δοκίμασε ξανά.' : `Κάτι πήγε στραβά: ${error.message}`);
+    || (/fetch|network/i.test(error.message) ? 'No connection. Try again.' : `Something went wrong: ${error.message}`);
 
   // Supabase calls return errors instead of throwing them.
   const must = async (call) => {
@@ -92,19 +92,19 @@
 
   async function parseRide(name, blob) {
     const type = name.split('.').pop().toLowerCase();
-    if (type !== 'gpx' && type !== 'fit') throw new Error('μόνο GPX ή FIT');
+    if (type !== 'gpx' && type !== 'fit') throw new Error('only GPX or FIT files work');
     let segments;
     try {
       segments = type === 'gpx' ? parseGPX(await blob.text()) : parseFIT(await blob.arrayBuffer());
-    } catch { throw new Error('το αρχείο δεν διαβάζεται'); }
+    } catch { throw new Error('the file can’t be read'); }
     const ride = summarise(name, segments);
-    if (!ride.w.length) throw new Error('δεν έχει ώρα και υψόμετρο');
+    if (!ride.w.length) throw new Error('it has no time and elevation data');
     ride.start = segments[0][0].t;
     return ride;
   }
 
   async function lookUpSurface(ride, label) {
-    await addSurface(ride, (part) => say(`${label}: ψάχνω μονοπάτια και δρόμους, ${Math.round(part * 100)} %`));
+    await addSurface(ride, (part) => say(`${label}: looking up trails and roads, ${Math.round(part * 100)} %`));
     return ride.surf === 'ok';
   }
 
@@ -114,13 +114,13 @@
   }
 
   async function addRide(file) {
-    if (file.size > MAX_BYTES) throw new Error('είναι πάνω από 20 MB');
+    if (file.size > MAX_BYTES) throw new Error('it is over 20 MB');
     const hash = await sha256(file);
-    if (rides.some((r) => r.file_hash === hash)) throw new Error('την έχεις ήδη ανεβάσει');
+    if (rides.some((r) => r.file_hash === hash)) throw new Error('you have already uploaded this ride');
     const ride = await parseRide(file.name, file);
     const surfaceKnown = await lookUpSurface(ride, file.name);
 
-    say(`${file.name}: αποθήκευση…`);
+    say(`${file.name}: saving…`);
     const path = `${user.id}/${crypto.randomUUID()}.${file.name.split('.').pop().toLowerCase()}`;
     await must(db.storage.from('rides').upload(path, file, { contentType: 'application/octet-stream' }));
     try {
@@ -171,7 +171,7 @@
 
     const missing = rides.filter((r) => !r.surface_known).length;
     $('surfaceNote').hidden = $('surfaceRetry').hidden = !missing;
-    $('surfaceNote').textContent = `Σε ${missing} από τις βόλτες δεν βρήκαμε ακόμα τι είναι μονοπάτι και τι δρόμος, οπότε μετράνε όλα.`;
+    $('surfaceNote').textContent = `We don’t yet know which parts are trail and which are road in ${missing} of your rides, so everything counts.`;
     $('trailsOnly').disabled = missing > 0;
 
     $('shareOff').hidden = Boolean(profile.share_token);
@@ -179,8 +179,8 @@
     $('shareUrl').value = profile.share_token ? shareLink() : '';
 
     $('rides').replaceChildren(...rides.map((ride) => {
-      const remove = el('button', { className: 'ghost', type: 'button', textContent: 'Σβήσιμο' });
-      remove.setAttribute('aria-label', `Σβήσιμο ${ride.name}`);
+      const remove = el('button', { className: 'ghost', type: 'button', textContent: 'Delete' });
+      remove.setAttribute('aria-label', `Delete ${ride.name}`);
       remove.onclick = busy(remove, async () => {
         await must(db.storage.from('rides').remove([ride.file_path]));
         await must(db.from('rides').delete().eq('id', ride.id));
@@ -235,9 +235,9 @@
   }
 
   function drawAuth() {
-    $('authTitle').textContent = signingUp ? 'Νέο προφίλ' : 'Σύνδεση';
-    $('authSubmit').textContent = signingUp ? 'Δημιουργία' : 'Σύνδεση';
-    $('authSwitch').textContent = signingUp ? 'Έχω ήδη λογαριασμό' : 'Νέος λογαριασμός';
+    $('authTitle').textContent = signingUp ? 'New profile' : 'Sign in';
+    $('authSubmit').textContent = signingUp ? 'Create profile' : 'Sign in';
+    $('authSwitch').textContent = signingUp ? 'I already have an account' : 'New account';
     $('nameField').hidden = !signingUp;
     $('forgot').hidden = signingUp;
     $('name').required = signingUp;
@@ -257,17 +257,17 @@
     $('password').value = '';
     // With email confirmation on, Supabase answers a taken email with an account without identities.
     if (!session && account?.identities?.length === 0) return say(ERRORS.user_already_exists, true);
-    if (!session) return say('Σου στείλαμε email. Άνοιξε το link που έχει μέσα για να ενεργοποιηθεί το προφίλ σου.');
+    if (!session) return say('We sent you an email. Open the link in it to activate your profile.');
     await open(session);
   });
 
   $('forgot').onclick = busy($('forgot'), async () => {
     if (!$('email').value.trim() || !$('email').checkValidity()) {
       $('email').focus();
-      return say('Γράψε πρώτα το email σου στο πεδίο πάνω και πάτα ξανά το κουμπί.', true);
+      return say('Enter your email in the field above first, then press the button again.', true);
     }
     await must(db.auth.resetPasswordForEmail($('email').value.trim(), { redirectTo: location.href.split('#')[0] }));
-    say('Αν υπάρχει λογαριασμός με αυτό το email, σου στείλαμε link για νέο κωδικό. Κοίτα και στα ανεπιθύμητα.');
+    say('If there is an account with this email, we sent you a link to set a new password. Check your spam folder too.');
   });
 
   $('newPasswordForm').onsubmit = busy($('newPasswordForm').querySelector('button'), async () => {
@@ -275,7 +275,7 @@
     $('nextPassword').value = '';
     choosingPassword = false;
     await open({ user });
-    say('Ο νέος κωδικός αποθηκεύτηκε.');
+    say('Your new password is saved.');
   });
 
   $('nameForm').onsubmit = busy($('nameForm').querySelector('button'), async () => {
@@ -302,7 +302,7 @@
       }
     }
     try { if (added) await saveLevel(); } catch (error) { problems.push(explain(error)); }
-    say(problems.join('\n') || (added === 1 ? 'Η βόλτα αποθηκεύτηκε.' : `Αποθηκεύτηκαν ${added} βόλτες.`), problems.length > 0);
+    say(problems.join('\n') || (added === 1 ? 'Your ride is saved.' : `${added} rides saved.`), problems.length > 0);
     $('files').disabled = false;
   };
 
@@ -314,7 +314,7 @@
     for (const row of rides.filter((r) => !r.surface_known)) {
       const ride = await parseRide(row.name, await must(db.storage.from('rides').download(row.file_path)));
       if (!await lookUpSurface(ride, row.name)) {
-        return say('Το OpenStreetMap δεν απαντάει τώρα. Δοκίμασε ξανά αργότερα.', true);
+        return say('OpenStreetMap isn’t responding right now. Try again later.', true);
       }
       const changes = { surface_known: true, stretches: packStretches(ride) };
       await must(db.from('rides').update(changes).eq('id', row.id));
@@ -332,15 +332,15 @@
     await must(db.rpc('set_sharing', { enabled: false }));
     profile.share_token = null;
     draw();
-    say('Το παλιό link δεν δουλεύει πια.');
+    say('The old link no longer works.');
   });
   $('shareCopy').onclick = async () => {
     placeMessage($('shareCopy'));
     $('shareUrl').select();
     try {
       await navigator.clipboard.writeText($('shareUrl').value);
-      say('Το link αντιγράφηκε. Στείλ\' το στον οδηγό σου.');
-    } catch { say('Αντίγραψε το link από το πλαίσιο.'); }
+      say('Link copied. Send it to your guide.');
+    } catch { say('Copy the link from the box.'); }
   };
 
   $('deleteAccount').onclick = () => { $('deleteConfirm').hidden = false; $('deleteNo').focus(); };
@@ -351,13 +351,13 @@
       const files = await must(bucket.list(user.id, { limit: 100 }));
       if (!files.length) break;
       const removed = await must(bucket.remove(files.map((f) => `${user.id}/${f.name}`)));
-      if (!removed.length) throw new Error('τα αρχεία δεν σβήστηκαν');
+      if (!removed.length) throw new Error('the files were not deleted');
     }
     await must(db.rpc('delete_my_account'));
     await db.auth.signOut({ scope: 'local' });
     $('deleteConfirm').hidden = true;
     await open(null);
-    say('Ο λογαριασμός και όλα τα δεδομένα σου σβήστηκαν.');
+    say('Your account and all your data have been deleted.');
   });
 
   // ---------- start ----------
@@ -365,14 +365,14 @@
   document.querySelector('[data-site-name]').textContent = SITE.name;
   drawAuth();
   if (!configured) {
-    say('Τα προφίλ δεν έχουν ενεργοποιηθεί ακόμα.');
+    say('Profiles are not active yet.');
   } else {
     db.auth.getSession()
       .then(({ data }) => open(data.session))
       .then(() => {
         if (!linkResult.has('error')) return;
         history.replaceState(null, '', location.pathname);
-        if (!user) say('Το link του email έληξε ή έχει ήδη χρησιμοποιηθεί. Δοκίμασε να συνδεθείς ή ζήτα νέο κωδικό.', true);
+        if (!user) say('The email link has expired or was already used. Try signing in, or ask for a new password.', true);
       })
       .catch((error) => say(explain(error), true));
   }

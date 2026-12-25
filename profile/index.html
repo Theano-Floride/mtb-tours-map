@@ -1,51 +1,51 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Προφίλ αναβάτη</title>
+<title>Rider profile</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main>
   <header>
     <a class="brand" href="../">← <span data-site-name></span></a>
-    <button id="signOut" class="ghost" type="button" hidden>Αποσύνδεση</button>
+    <button id="signOut" class="ghost" type="button" hidden>Sign out</button>
   </header>
   <div id="message" class="message" role="status" hidden></div>
 
   <section id="auth" class="card narrow" hidden>
     <h1 id="authTitle"></h1>
-    <p class="muted">Ανέβασε τις βόλτες σου, δες το επίπεδό σου και στείλ' το στον οδηγό σου.</p>
+    <p class="muted">Upload your rides, see your level and send it to your guide.</p>
     <form id="authForm">
-      <label id="nameField">Όνομα που θα βλέπει ο οδηγός
+      <label id="nameField">Name your guide will see
         <input id="name" maxlength="60" autocomplete="name"></label>
       <label>Email <input id="email" type="email" autocomplete="email" required></label>
-      <label>Κωδικός (τουλάχιστον 8 χαρακτήρες)
+      <label>Password (at least 8 characters)
         <input id="password" type="password" minlength="8" required></label>
       <button id="authSubmit"></button>
       <button id="authSwitch" class="link" type="button"></button>
-      <button id="forgot" class="link" type="button">Ξέχασα τον κωδικό μου</button>
+      <button id="forgot" class="link" type="button">Forgot my password</button>
     </form>
   </section>
 
   <section id="newPassword" class="card narrow" hidden>
-    <h1>Νέος κωδικός</h1>
+    <h1>New password</h1>
     <form id="newPasswordForm">
-      <label>Κωδικός (τουλάχιστον 8 χαρακτήρες)
+      <label>Password (at least 8 characters)
         <input id="nextPassword" type="password" minlength="8" autocomplete="new-password" required></label>
-      <button>Αποθήκευση</button>
+      <button>Save</button>
     </form>
   </section>
 
   <section id="nameSetup" class="card narrow" hidden>
-    <h1>Πώς σε λένε;</h1>
+    <h1>What's your name?</h1>
     <form id="nameForm">
-      <label>Όνομα που θα βλέπει ο οδηγός
+      <label>Name your guide will see
         <input id="newName" maxlength="60" autocomplete="name" required></label>
-      <button>Συνέχεια</button>
+      <button>Continue</button>
     </form>
   </section>
 
@@ -54,48 +54,48 @@
     <section class="card">
       <div id="level"></div>
       <div class="actions" style="margin-top:16px">
-        <label class="check"><input id="ebike" type="checkbox"> Οδηγώ e-bike</label>
-        <label class="check"><input id="trailsOnly" type="checkbox"> Κρίνε μόνο τα μονοπάτια</label>
+        <label class="check"><input id="ebike" type="checkbox"> I ride an e-bike</label>
+        <label class="check"><input id="trailsOnly" type="checkbox"> Judge trails only</label>
       </div>
       <p id="surfaceNote" class="muted" hidden></p>
-      <button id="surfaceRetry" class="ghost" type="button" hidden>Δοκίμασε ξανά</button>
+      <button id="surfaceRetry" class="ghost" type="button" hidden>Try again</button>
     </section>
 
     <section class="card">
-      <h2>Link για τον οδηγό</h2>
-      <p class="muted">Όποιος έχει το link βλέπει το όνομα, το επίπεδο και τα σύνολά σου. Δεν βλέπει βόλτες, τοποθεσίες ή email.</p>
-      <div id="shareOff"><button id="shareCreate" type="button">Φτιάξε link</button></div>
+      <h2>Link for your guide</h2>
+      <p class="muted">Anyone with the link sees your name, level and totals. They can't see your rides, locations or email.</p>
+      <div id="shareOff"><button id="shareCreate" type="button">Create link</button></div>
       <div id="shareOn" hidden>
         <div class="actions">
-          <input id="shareUrl" readonly aria-label="Link για τον οδηγό">
-          <button id="shareCopy" type="button">Αντιγραφή</button>
+          <input id="shareUrl" readonly aria-label="Link for your guide">
+          <button id="shareCopy" type="button">Copy</button>
         </div>
-        <button id="shareStop" class="link" type="button">Σταμάτα την κοινή χρήση</button>
+        <button id="shareStop" class="link" type="button">Stop sharing</button>
       </div>
     </section>
 
     <section class="card">
-      <h2>Οι βόλτες μου</h2>
-      <p class="muted">Αρχεία GPX ή FIT με ώρα και υψόμετρο. Μόνο εσύ τα βλέπεις. Για να ξεχωρίσουμε μονοπάτι από δρόμο, σημεία της διαδρομής στέλνονται στο OpenStreetMap χωρίς το όνομά σου.</p>
+      <h2>My rides</h2>
+      <p class="muted">GPX or FIT files with time and elevation. Only you can see them. To tell trails from roads, points along the route are sent to OpenStreetMap without your name.</p>
       <input id="files" type="file" multiple>
-      <label id="filesLabel" class="button" for="files" style="display:inline-flex">Πρόσθεσε βόλτες</label>
+      <label id="filesLabel" class="button" for="files" style="display:inline-flex">Add rides</label>
       <ul id="rides" class="rides"></ul>
     </section>
 
-    <button id="deleteAccount" class="link" type="button">Διαγραφή λογαριασμού</button>
+    <button id="deleteAccount" class="link" type="button">Delete account</button>
     <section id="deleteConfirm" class="card" hidden>
-      <p>Θα σβηστούν οριστικά το προφίλ, οι βόλτες και τα αρχεία σου. Δεν γίνεται αναίρεση.</p>
+      <p>Your profile, rides and files will be permanently deleted. This can't be undone.</p>
       <div class="actions">
-        <button id="deleteYes" type="button">Ναι, σβήσε τα όλα</button>
-        <button id="deleteNo" class="ghost" type="button">Άκυρο</button>
+        <button id="deleteYes" type="button">Yes, delete everything</button>
+        <button id="deleteNo" class="ghost" type="button">Cancel</button>
       </div>
     </section>
   </div>
 </main>
-<script src="../config.js?v=3"></script>
-<script src="../lib/supabase.js?v=3"></script>
-<script src="../rider-level/engine.js?v=3"></script>
-<script src="level-card.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="../config.js?v=4"></script>
+<script src="../lib/supabase.js?v=4"></script>
+<script src="../rider-level/engine.js?v=4"></script>
+<script src="level-card.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
