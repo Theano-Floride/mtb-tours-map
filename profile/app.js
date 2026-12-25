@@ -8,12 +8,16 @@
   // Account holders' routes go only to these surface servers, both based in the EU.
   EPS.splice(0, EPS.length, 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter');
 
+  // Links in our emails come back with their outcome after the #; Supabase clears it, so read it first.
+  const linkResult = new URLSearchParams(location.hash.slice(1));
+  let choosingPassword = linkResult.get('type') === 'recovery' && linkResult.has('access_token');
+
   const configured = Boolean(SITE.supabaseUrl && SITE.supabaseKey);
   const db = configured && supabase.createClient(SITE.supabaseUrl, SITE.supabaseKey);
   let user = null;
   let profile = null;
   let rides = [];
-  let signingUp = true;
+  let signingUp = !linkResult.has('error'); // someone arriving from an old email link already has an account
 
   // ---------- small helpers ----------
 
@@ -21,6 +25,15 @@
     $('message').textContent = text;
     $('message').classList.toggle('error', isError);
     $('message').hidden = !text;
+  }
+
+  // Moves the message next to the control that was used, so it shows up where the person is looking.
+  function placeMessage(control) {
+    if (control.closest('header')) return $('auth').before($('message'));
+    if (control.closest('#rides')) return $('filesLabel').after($('message'));
+    const form = control.closest('form');
+    if (form) return form.append($('message'));
+    return (control.closest('#shareOff, #shareOn, .actions') || control).after($('message'));
   }
 
   const ERRORS = {
@@ -31,7 +44,8 @@
     email_address_not_authorized: 'Τα προφίλ είναι ακόμα σε δοκιμή, οπότε δεν μπορούν να γραφτούν νέοι αναβάτες.',
     email_address_invalid: 'Το email δεν φαίνεται σωστό.',
     over_request_rate_limit: 'Πολλές προσπάθειες. Περίμενε λίγα λεπτά.',
-    over_email_send_rate_limit: 'Πολλές προσπάθειες. Περίμενε λίγα λεπτά.',
+    over_email_send_rate_limit: 'Στάλθηκαν πολλά email. Δοκίμασε ξανά σε μία ώρα.',
+    same_password: 'Αυτός είναι ο παλιός σου κωδικός. Βάλε έναν καινούριο.',
   };
   const explain = (error) => ERRORS[error.code]
     || (/fetch|network/i.test(error.message) ? 'Δεν υπάρχει σύνδεση. Δοκίμασε ξανά.' : `Κάτι πήγε στραβά: ${error.message}`);
@@ -48,13 +62,18 @@
     event?.preventDefault();
     if (control.disabled) return;
     control.disabled = true;
+    placeMessage(control);
     say('');
     try { await work(event); } catch (error) { say(explain(error), true); }
     control.disabled = false;
   };
 
   function showOnly(id) {
-    for (const section of ['auth', 'nameSetup', 'profile']) $(section).hidden = section !== id;
+    if ($(id).hidden) { // a new section starts with its message in view
+      if (id === 'auth') $('authForm').append($('message'));
+      else $('auth').before($('message'));
+    }
+    for (const section of ['auth', 'nameSetup', 'newPassword', 'profile']) $(section).hidden = section !== id;
     $('signOut').hidden = !user;
   }
 
@@ -199,6 +218,9 @@
       rides = [];
       return showOnly('auth');
     }
+    signingUp = false; // after signing out, offer sign-in
+    drawAuth();
+    if (choosingPassword) return showOnly('newPassword');
     const load = () => must(db.from('profiles').select().eq('id', user.id).maybeSingle());
     profile = await load();
     if (!profile && user.user_metadata?.display_name) {
@@ -217,6 +239,7 @@
     $('authSubmit').textContent = signingUp ? 'Δημιουργία' : 'Σύνδεση';
     $('authSwitch').textContent = signingUp ? 'Έχω ήδη λογαριασμό' : 'Νέος λογαριασμός';
     $('nameField').hidden = !signingUp;
+    $('forgot').hidden = signingUp;
     $('name').required = signingUp;
     $('password').autocomplete = signingUp ? 'new-password' : 'current-password';
   }
@@ -238,6 +261,20 @@
     await open(session);
   });
 
+  $('forgot').onclick = busy($('forgot'), async () => {
+    if (!$('email').reportValidity()) return;
+    await must(db.auth.resetPasswordForEmail($('email').value.trim(), { redirectTo: location.href.split('#')[0] }));
+    say('Αν υπάρχει λογαριασμός με αυτό το email, σου στείλαμε link για νέο κωδικό. Κοίτα και στα ανεπιθύμητα.');
+  });
+
+  $('newPasswordForm').onsubmit = busy($('newPasswordForm').querySelector('button'), async () => {
+    await must(db.auth.updateUser({ password: $('nextPassword').value }));
+    $('nextPassword').value = '';
+    choosingPassword = false;
+    await open({ user });
+    say('Ο νέος κωδικός αποθηκεύτηκε.');
+  });
+
   $('nameForm').onsubmit = busy($('nameForm').querySelector('button'), async () => {
     await createProfile($('newName').value.trim());
     await open({ user });
@@ -252,6 +289,7 @@
     const files = [...$('files').files];
     $('files').value = '';
     $('files').disabled = true;
+    $('filesLabel').after($('message'));
     say('');
     const problems = [];
     let added = 0;
@@ -294,6 +332,7 @@
     say('Το παλιό link δεν δουλεύει πια.');
   });
   $('shareCopy').onclick = async () => {
+    placeMessage($('shareCopy'));
     $('shareUrl').select();
     try {
       await navigator.clipboard.writeText($('shareUrl').value);
@@ -321,8 +360,6 @@
   // ---------- start ----------
 
   document.querySelector('[data-site-name]').textContent = SITE.name;
-  // A used or expired confirmation link comes back with an error after the #.
-  const linkFailed = new URLSearchParams(location.hash.slice(1)).has('error');
   drawAuth();
   if (!configured) {
     say('Τα προφίλ δεν έχουν ενεργοποιηθεί ακόμα.');
@@ -330,9 +367,9 @@
     db.auth.getSession()
       .then(({ data }) => open(data.session))
       .then(() => {
-        if (!linkFailed) return;
+        if (!linkResult.has('error')) return;
         history.replaceState(null, '', location.pathname);
-        if (!user) say('Το link του email έληξε ή έχει ήδη χρησιμοποιηθεί. Δοκίμασε να συνδεθείς.', true);
+        if (!user) say('Το link του email έληξε ή έχει ήδη χρησιμοποιηθεί. Δοκίμασε να συνδεθείς ή ζήτα νέο κωδικό.', true);
       })
       .catch((error) => say(explain(error), true));
   }

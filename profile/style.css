@@ -25,7 +25,7 @@ button:disabled { opacity:.5; cursor:default; }
 input[type=file] { position:absolute; opacity:0; pointer-events:none; }
 .actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .actions > input { flex:1 1 240px; width:auto !important; margin:0 !important; }
-.message { padding:12px 14px; border-radius:8px; border:1px solid var(--line); margin-bottom:18px; white-space:pre-line; overflow-wrap:anywhere; }
+.message { padding:12px 14px; border-radius:8px; border:1px solid var(--line); margin:16px 0; white-space:pre-line; overflow-wrap:anywhere; }
 .message.error { border-color:#e5604d; }
 .level { font:700 clamp(2.8rem,10vw,4.2rem)/1 "Barlow Condensed",sans-serif; color:var(--accent); margin:4px 0 6px; }
 .bars { margin:22px 0 6px; }
