@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" class="locked"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MTB group tour planner</title>
 <meta name="claude:search" content="A planner for mountain bike guides that builds a group tour from graded trails. Pick a group level, a target downhill distance and metres of climbing, and it suggests up to three loops with an elevation profile and a timed day schedule. Dark forest green look, like a trailhead sign board with colour-coded trail grades. Also: ride planner, MTB itinerary builder.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -44,7 +44,7 @@ td select{background:var(--card);color:var(--ink);border-color:var(--line);min-h
 .ass ol{padding-inline-start:20px;max-width:80ch}.ass li{margin-bottom:6px}.ass li b{color:var(--acc)}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
-</style><link rel="stylesheet" href="../theme.css?v=2"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="contours">
+</style><link rel="stylesheet" href="../theme.css?v=2"><link rel="stylesheet" href="../access.css?v=1"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="contours">
 <div class="site-bar"><nav class="site-nav" aria-label="Main">
   <a class="name" href="../" data-site-name>MTB Tours Map</a>
   <a href="../trail-map/">Trail map</a>
@@ -54,7 +54,9 @@ pre,.scroll{overflow-x:auto}
   <a class="button" href="../profile/">My profile</a>
 </nav></div>
 
-<header class="band top"><div class="wrap">
+<section id="gate"></section>
+
+<header class="band top tool-only"><div class="wrap">
 <h1>Group tour planner</h1>
 <p>Set the group and the day you want. The planner links graded trails into loops from your start and times the day.</p>
 <div class="grp" id="grp" hidden><div><b id="grpt"></b><span id="grpn"></span></div><a class="btn" href="../profile/">Change riders</a><button class="btn" id="grpx" type="button">Clear group</button></div>
@@ -68,7 +70,7 @@ pre,.scroll{overflow-x:auto}
 <label>Start and finish<select id="base"></select></label>
 <label class="chk" id="liftl"><input id="lift" type="checkbox"> Gondola allowed</label>
 </form></div></header>
-<main class="band"><div class="wrap">
+<main class="band tool-only"><div class="wrap">
 <div class="opts" id="opts" role="group" aria-label="Suggested tours"></div>
 <div class="stats" id="stats"></div>
 <div class="fig" id="fig"><svg id="prof" role="img" aria-label="Elevation profile of the selected tour"></svg></div>
@@ -90,6 +92,9 @@ pre,.scroll{overflow-x:auto}
 </div></main>
 <script src="../config.js?v=4"></script>
 <script>document.querySelector('[data-site-name]').textContent = SITE.name;</script>
+<script src="../lib/supabase.js?v=4"></script>
+<script src="../access.js?v=1"></script>
+<script>guardTool('Tour planner');</script>
 <script>
 {
 let N={V:{n:'Village',e:600},C:{n:'Chapel',e:900},S:{n:'Saddle',e:1250},R:{n:'Ridge',e:1550},L:{n:'Lake',e:1050},T:{n:'Gondola top',e:1800}};

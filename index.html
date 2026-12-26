@@ -37,16 +37,18 @@
 
   .button { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:6px; background:var(--lichen); color:#10200f; font-weight:600; text-decoration:none; }
   .button:hover { background:#e2f09d; }
-  .button.quiet { background:rgb(7 18 12 / .55); color:var(--bone); box-shadow:inset 0 0 0 1.5px var(--mist); }
-  .button.quiet:hover { background:var(--moss); }
   .intro { width:100%; padding-top:clamp(28px,7vh,84px); display:grid; gap:18px; }
-  .intro p { font-size:1.15rem; max-width:44ch; color:#c9d8c9; }
-  .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:6px; }
+  .choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; max-width:940px; margin-top:6px; }
+  .choice { display:flex; flex-direction:column; gap:12px; padding:clamp(20px,2.4vw,30px); border-radius:10px; background:rgb(14 33 23 / .97); }
+  .choice p { font-size:1.05rem; color:#c9d8c9; }
+  .choice .button { margin-top:auto; }
+  .prices { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; }
+  .prices .num { display:inline; }
 
   .guides { position:relative; padding-block:clamp(48px,7vw,96px); isolation:isolate; }
   .guides::before { content:""; position:absolute; inset:0; z-index:-1; background:url(home/contours.svg) 50% 0/max(1700px,100%) auto; opacity:.2; }
-  .guides .lead { margin:12px 0 20px; font-size:1.1rem; }
-  .guides .tools { margin-top:clamp(26px,3.5vw,44px); }
+  .guides .free { margin-top:clamp(40px,6vw,76px); }
+  .guides .tools { margin-top:clamp(20px,2.6vw,32px); }
   .tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
   .tool { display:flex; flex-direction:column; gap:10px; padding:clamp(22px,2.6vw,36px); border-radius:10px; background:var(--forest); text-decoration:none; transition:background .15s; }
   .tool:hover { background:#143022; }
@@ -67,9 +69,6 @@
   .meter div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
   .meter i { grid-column:1/-1; height:10px; border-radius:5px; background:linear-gradient(90deg,var(--c) var(--v),#264534 var(--v)); }
 
-  .riders { background:var(--moss); padding-block:clamp(44px,6vw,84px); }
-  .riders .wrap { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:24px 48px; }
-  .riders p { font-size:1.1rem; margin-top:12px; color:#c9d8c9; }
   .next { padding-block:clamp(48px,7vw,96px); }
   .next h2 + p { margin-top:12px; font-size:1.1rem; }
   .places { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(36px,4vw,48px) clamp(28px,5vw,72px); margin-top:clamp(28px,4vw,48px); }
@@ -87,7 +86,7 @@
   footer { padding-block:32px; color:var(--mist); font-size:.92rem; }
 
   @media (max-width:760px) {
-    .tools, .big, .places { grid-template-columns:minmax(0,1fr); }
+    .choices, .tools, .big, .places { grid-template-columns:minmax(0,1fr); }
   }
   @media (max-aspect-ratio:4/5) { .intro { padding-top:20px; gap:14px; } }
   @media (prefers-reduced-motion:no-preference) {
@@ -116,30 +115,48 @@
   </nav>
   <div class="intro wrap">
     <h1>Mountain biking that fits your level</h1>
-    <p>For riders everywhere: find where to ride next, know your level and share it with your guide. Guides plan the day around it.</p>
-    <div class="actions">
-      <a class="button" href="profile/">Create your profile</a>
-      <a class="button quiet" href="#destinations">Find a destination</a>
+    <div class="choices">
+      <section class="choice">
+        <h2>I am a rider</h2>
+        <p>Add your rides, see your level and share it with your guide.</p>
+        <a class="button" href="profile/">Create your profile for free</a>
+      </section>
+      <section class="choice">
+        <h2>I am a guide</h2>
+        <p>See your riders’ levels for free. Unlock the tour planner and tour calculator with a plan.</p>
+        <p class="prices"><span><b class="num">€10</b> a month</span> <span>or</span> <span><b class="num">€100</b> a year</span></p>
+        <a class="button" href="profile/?as=guide">Create your guide profile</a>
+      </section>
     </div>
   </div>
 </header>
 
 <main>
-  <section class="band riders">
-    <div class="wrap">
-      <div>
-        <h2>For riders</h2>
-        <p>Create a profile, add your rides and see your level. Pick your guide or tour company from the list and share it with them. Your rides stay private.</p>
-      </div>
-      <a class="button" href="profile/">Create a rider profile</a>
-    </div>
-  </section>
-
   <section class="band guides">
     <div class="wrap">
-      <h2>For guides</h2>
-      <p class="lead">Create a guide profile and riders can find you and share their level. Pick who is coming and plan a tour that suits the whole group.</p>
-      <a class="button" href="profile/?as=guide">Create a guide profile</a>
+      <h2>What a guide plan unlocks</h2>
+      <div class="tools">
+        <a class="tool" href="planner/">
+          <h3>Tour planner</h3>
+          <p>Enter the group's level, downhill kilometres and metres of climbing, and get a suggested schedule.</p>
+          <ul class="day">
+            <li><time>09:30</time><span>Meet and bike check</span><span>30 min</span></li>
+            <li><time>10:00</time><span>Climb to the ridge</span><span>1 h 15</span></li>
+            <li><time>11:15</time><span>First descent</span><span>45 min</span></li>
+          </ul>
+          <span class="sample">Sample schedule</span>
+        </a>
+        <a class="tool" href="calculator/">
+          <h3>Tour calculator</h3>
+          <p>Enter your own prices and the details of the tour. Get the cost, the price per rider, and an offer you can send to your client.</p>
+          <ul class="day">
+            <li><time>3</time><span>guide days</span><span>your price</span></li>
+            <li><time>3</time><span>shuttle days</span><span>your price</span></li>
+            <li><time>4</time><span>nights</span><span>your price</span></li>
+          </ul>
+        </a>
+      </div>
+      <h2 class="free">Free for everyone</h2>
       <div class="tools">
         <a class="tool big" href="trail-map/">
           <div>
@@ -159,35 +176,18 @@
             <span class="sample">Sample trail</span>
           </div>
         </a>
-        <a class="tool" href="planner/">
-          <h3>Tour planner</h3>
-          <p>Enter the group's level, downhill kilometres and metres of climbing, and get a suggested schedule.</p>
-          <ul class="day">
-            <li><time>09:30</time><span>Meet and bike check</span><span>30 min</span></li>
-            <li><time>10:00</time><span>Climb to the ridge</span><span>1 h 15</span></li>
-            <li><time>11:15</time><span>First descent</span><span>45 min</span></li>
-          </ul>
-          <span class="sample">Sample schedule</span>
-        </a>
-        <a class="tool" href="rider-level/">
-          <h3>Rider level</h3>
-          <p>Upload a rider's past rides (GPX) and get an estimate of their level from gradient and speed.</p>
+        <a class="tool big" href="rider-level/">
+          <div>
+            <h3>Rider level</h3>
+            <p>Upload a rider's past rides (GPX) and get an estimate of their level from gradient and speed.</p>
+          </div>
+          <div>
           <div class="meter">
             <div><span>Climbing</span><span>Intermediate</span><i style="--v:46%;--c:#8fb69a"></i></div>
             <div><span>Descending</span><span>Advanced</span><i style="--v:68%;--c:#d3e67c"></i></div>
           </div>
           <span class="sample">Sample rider</span>
-        </a>
-        <a class="tool big" href="calculator/">
-          <div>
-            <h3>Tour calculator</h3>
-            <p>Enter your own prices and the details of the tour. Get the cost, the price per rider, and an offer you can send to your client.</p>
           </div>
-          <ul class="day">
-            <li><time>3</time><span>guide days</span><span>your price</span></li>
-            <li><time>3</time><span>shuttle days</span><span>your price</span></li>
-            <li><time>4</time><span>nights</span><span>your price</span></li>
-          </ul>
         </a>
       </div>
     </div>

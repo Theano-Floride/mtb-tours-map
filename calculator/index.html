@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../theme.css?v=2">
+<link rel="stylesheet" href="../access.css?v=1">
 <style>
   * { box-sizing:border-box; min-width:0; }
   body { margin:0; color:var(--bone); font:16px/1.55 Barlow,system-ui,sans-serif; overflow-x:clip; }
@@ -99,12 +100,14 @@
   <a class="button" href="../profile/">My profile</a>
 </nav></div>
 
-<header class="band top"><div class="wrap">
+<section id="gate"></section>
+
+<header class="band top tool-only"><div class="wrap">
   <h1>Tour calculator</h1>
   <p>Enter your own prices once, then the details of each tour. You get the cost, the price per rider, and an offer and email for your client. Everything you type stays in this browser.</p>
 </div></header>
 
-<main class="band"><div class="wrap">
+<main class="band tool-only"><div class="wrap">
   <div class="cols">
     <section class="panel">
       <h2>Your prices</h2>
@@ -223,6 +226,9 @@
 </div></main>
 <script src="../config.js?v=4"></script>
 <script>document.querySelector('[data-site-name]').textContent = SITE.name; document.title = 'Tour calculator | ' + SITE.name;</script>
+<script src="../lib/supabase.js?v=4"></script>
+<script src="../access.js?v=1"></script>
+<script>guardTool('Tour calculator');</script>
 <script src="../lib/jspdf.umd.min.js"></script>
 <script src="calculator.js?v=1"></script>
 </body>
