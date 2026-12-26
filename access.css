@@ -1,4 +1,7 @@
 /* Guide plans: price cards and the lock on the tour planner and calculator. */
+.sample .not-in-sample { display:none !important; }
+.sample #gate { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px; max-width:none; margin-inline:max(5vw,16px); padding:16px 20px; border-radius:10px; background:var(--moss); }
+.sample #gate > p { margin:0; flex:1 1 280px; color:var(--bone); }
 .locked .tool-only { display:none !important; }
 #gate { max-width:760px; margin:0 auto; padding:clamp(24px,6vw,72px) 20px 80px; }
 #gate h1 { margin:0 0 12px; }

@@ -68,10 +68,17 @@ function drawPlan(box, db, plan) {
 // which hides everything marked .tool-only, and has an empty #gate to explain why.
 // This lock lives in the browser: it keeps the tools for guides who pay, but the page's
 // code is public, so never put anything secret behind it.
-async function guardTool(toolName) {
+// With ?sample in the address anyone can look around, with made-up data and nothing saved.
+const isSample = new URLSearchParams(location.search).has('sample');
+
+async function guardTool(toolName, sampleNote) {
   const gate = document.getElementById('gate');
   const link = (href, text, quiet) => Object.assign(planNode('a', `plan-button${quiet ? ' quiet' : ''}`, text), { href });
   const explain = (text, ...rest) => gate.replaceChildren(planNode('h1', '', toolName), planNode('p', '', text), ...rest);
+  if (isSample) {
+    document.documentElement.classList.replace('locked', 'sample');
+    return gate.replaceChildren(planNode('p', '', `Sample with made-up data. ${sampleNote}`), link('../profile/?as=guide', 'Create a guide profile'));
+  }
   explain('Checking your access…');
   try {
     const db = supabase.createClient(SITE.supabaseUrl, SITE.supabaseKey);
@@ -89,11 +96,12 @@ async function guardTool(toolName) {
     }
     const next = planNode('div', 'plan-actions', '', link('../profile/?as=guide', session ? 'Add a guide profile' : 'Create a guide profile'));
     if (!session) next.append(link('../profile/?signin', 'Sign in', true));
+    next.append(link('?sample', 'See a sample', true));
     explain(offer, planCards(), next);
   } catch {
     const retry = planNode('button', 'plan-button', 'Try again');
     retry.type = 'button';
-    retry.onclick = () => guardTool(toolName);
+    retry.onclick = () => guardTool(toolName, sampleNote);
     explain('We couldn’t check your access. Check your connection.', retry);
   }
 }

@@ -13,7 +13,7 @@
   * { box-sizing:border-box; min-width:0; }
   body { margin:0; background:var(--night); color:var(--bone); font:17px/1.55 Barlow,system-ui,sans-serif; overflow-x:clip; }
   h1, h2, h3, .name, .num { font-family:"Barlow Condensed","Arial Narrow",sans-serif; font-weight:700; line-height:1.05; margin:0; text-wrap:balance; }
-  h1 { font-size:clamp(2.6rem,5.4vw,4.4rem); max-width:12em; }
+  h1 { font-size:clamp(2.6rem,min(5vw,8vh),4.4rem); text-align:center; }
   h2 { font-size:clamp(2rem,3.6vw,2.9rem); }
   h3 { font-size:1.75rem; }
   p { margin:0; color:var(--mist); max-width:56ch; }
@@ -22,7 +22,7 @@
   .wrap { max-width:1240px; margin-inline:auto; }
   .band, .hero { padding-inline:max(5vw,20px); }
 
-  .hero { position:relative; min-height:max(620px,100svh); display:flex; flex-direction:column; isolation:isolate; }
+  .hero { position:relative; height:clamp(560px,78svh,900px); display:flex; flex-direction:column; isolation:isolate; }
   .scene { position:absolute; inset:0; z-index:-1; overflow:hidden; }
   .scene img, .scene svg { position:absolute; inset:0; width:100%; height:100%; }
   .scene img { object-fit:cover; object-position:50% 100%; }
@@ -37,11 +37,14 @@
 
   .button { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:6px; background:var(--lichen); color:#10200f; font-weight:600; text-decoration:none; }
   .button:hover { background:#e2f09d; }
-  .intro { width:100%; padding-top:clamp(28px,7vh,84px); display:grid; gap:18px; }
-  .choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; max-width:940px; margin-top:6px; }
-  .choice { display:flex; flex-direction:column; gap:12px; padding:clamp(20px,2.4vw,30px); border-radius:10px; background:rgb(14 33 23 / .97); }
+  .intro { width:100%; padding-top:clamp(12px,4vh,52px); }
+  .choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; max-width:940px; margin:-40px auto 0; }
+  .choice { display:flex; flex-direction:column; gap:12px; padding:clamp(20px,2.4vw,30px); border-radius:10px; background:var(--moss); }
   .choice p { font-size:1.05rem; color:#c9d8c9; }
   .choice .button { margin-top:auto; }
+  .see { display:flex; flex-wrap:wrap; gap:0 20px; }
+  .see a, .open { display:inline-flex; align-items:center; min-height:44px; color:var(--lichen); font-weight:500; text-decoration:underline; text-underline-offset:3px; }
+  .choices-band { position:relative; }
   .prices { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; }
   .prices .num { display:inline; }
 
@@ -88,7 +91,6 @@
   @media (max-width:760px) {
     .choices, .tools, .big, .places { grid-template-columns:minmax(0,1fr); }
   }
-  @media (max-aspect-ratio:4/5) { .intro { padding-top:20px; gap:14px; } }
   @media (prefers-reduced-motion:no-preference) {
     .main:not(.behind) { stroke-dasharray:1; animation:ride 3.2s cubic-bezier(.4,0,.3,1) .3s backwards; }
     @keyframes ride { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
@@ -115,28 +117,33 @@
   </nav>
   <div class="intro wrap">
     <h1>Mountain biking that fits your level</h1>
+  </div>
+</header>
+
+<main>
+  <div class="band choices-band">
     <div class="choices">
       <section class="choice">
         <h2>I am a rider</h2>
         <p>Add your rides, see your level and share it with your guide.</p>
         <a class="button" href="profile/">Create your profile for free</a>
+        <p class="see"><a href="profile/share.html?sample">See a sample profile</a></p>
       </section>
       <section class="choice">
         <h2>I am a guide</h2>
         <p>See your riders’ levels for free. Unlock the tour planner and tour calculator with a plan.</p>
         <p class="prices"><span><b class="num">€10</b> a month</span> <span>or</span> <span><b class="num">€100</b> a year</span></p>
         <a class="button" href="profile/?as=guide">Create your guide profile</a>
+        <p class="see"><a href="planner/?sample">See a sample tour plan</a> <a href="calculator/?sample">See a sample client offer</a></p>
       </section>
     </div>
   </div>
-</header>
 
-<main>
   <section class="band guides">
     <div class="wrap">
       <h2>What a guide plan unlocks</h2>
       <div class="tools">
-        <a class="tool" href="planner/">
+        <a class="tool" href="planner/?sample">
           <h3>Tour planner</h3>
           <p>Enter the group's level, downhill kilometres and metres of climbing, and get a suggested schedule.</p>
           <ul class="day">
@@ -144,9 +151,9 @@
             <li><time>10:00</time><span>Climb to the ridge</span><span>1 h 15</span></li>
             <li><time>11:15</time><span>First descent</span><span>45 min</span></li>
           </ul>
-          <span class="sample">Sample schedule</span>
+          <span class="open">Open a sample tour plan</span>
         </a>
-        <a class="tool" href="calculator/">
+        <a class="tool" href="calculator/?sample">
           <h3>Tour calculator</h3>
           <p>Enter your own prices and the details of the tour. Get the cost, the price per rider, and an offer you can send to your client.</p>
           <ul class="day">
@@ -154,6 +161,7 @@
             <li><time>3</time><span>shuttle days</span><span>your price</span></li>
             <li><time>4</time><span>nights</span><span>your price</span></li>
           </ul>
+          <span class="open">Open a sample client offer</span>
         </a>
       </div>
       <h2 class="free">Free for everyone</h2>

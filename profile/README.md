@@ -29,6 +29,8 @@ The tour planner and tour calculator open for guides with a plan (prices in `../
 There is no card payment yet: a guide asks for a plan, and the owner unlocks it in Supabase. Table Editor >
 `guide_plans` > the guide's row > set `paid_until` to the last day of access. Access ends by itself after that day.
 
+Adding `?sample` to `planner/`, `calculator/` or `profile/share.html` shows visitors a sample with made-up data. Nothing is saved.
+
 ## Known limits
 
 - The plan is stored and checked in the database, but the lock on the two pages runs in the browser and this repo is
