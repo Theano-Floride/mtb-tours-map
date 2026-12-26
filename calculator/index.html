@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07120c">
+<title>Tour calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../theme.css?v=2">
+<style>
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; color:var(--bone); font:16px/1.55 Barlow,system-ui,sans-serif; overflow-x:clip; }
+  h1, h2, h3 { font-family:"Barlow Condensed","Arial Narrow",sans-serif; font-weight:700; line-height:1.05; margin:0; text-wrap:balance; }
+  h1 { font-size:clamp(2.2rem,5vw,3.2rem); }
+  h2 { font-size:1.8rem; }
+  h3 { font-size:1.3rem; margin:26px 0 10px; color:var(--lichen); }
+  p { margin:0; color:var(--mist); max-width:70ch; }
+  :focus-visible { outline:3px solid var(--lichen); outline-offset:2px; }
+  [hidden] { display:none !important; }
+  .band { padding-inline:max(5vw,16px); }
+  .wrap { max-width:1240px; margin-inline:auto; }
+  .top { padding-block:12px 26px; }
+  .top p { margin-top:8px; }
+  main { padding-bottom:64px; }
+  .cols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+  .panel { background:var(--forest); border-radius:10px; padding:clamp(18px,2.4vw,30px); }
+  .panel + .panel, .cols + .panel, .panel + .cols { margin-top:20px; }
+  .cols > .panel { margin-top:0; }
+  .panel h2 + p { margin-top:6px; }
+
+  input, select, textarea { font:inherit; min-height:44px; padding:8px 10px; border-radius:8px; border:1px solid #56806a; background:var(--moss); color:var(--bone); width:100%; }
+  ::placeholder { color:#a3b9a7; opacity:1; }
+  textarea { min-height:88px; resize:vertical; }
+  input[type=number] { text-align:right; font-variant-numeric:tabular-nums; }
+  input[type=checkbox] { width:22px; min-height:22px; accent-color:var(--lichen); flex:none; }
+  .fields { display:grid; gap:10px; }
+  .field { display:grid; grid-template-columns:minmax(0,1fr) 150px; gap:12px; align-items:center; }
+  .field small, .stack small { display:block; color:var(--mist); font-size:.88rem; }
+  .unit { position:relative; }
+  .unit::before { content:attr(data-unit); position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--mist); pointer-events:none; }
+  .unit input { padding-left:3.4em; }
+  .tier { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .tier input { width:76px; }
+  .active label, .active .tier { color:var(--lichen); }
+  .stack { display:grid; gap:4px; align-content:start; }
+  .stack > label { color:var(--mist); font-size:.92rem; }
+  .form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:14px; margin-top:18px; }
+  .check { display:flex; align-items:center; gap:10px; min-height:44px; }
+
+  .row { display:grid; gap:8px; margin-bottom:10px; align-items:center; }
+  .row.day { grid-template-columns:minmax(0,1fr) 90px 44px; }
+  .row.day .own { grid-column:1/-1; }
+  .row.cost { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px; padding-bottom:12px; border-bottom:1px solid var(--edge); }
+  .row.cost .title { grid-column:1/3; }
+  .row.cost .check { grid-column:1/-1; min-height:32px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 18px; border-radius:6px; border:0; background:var(--lichen); color:var(--on-lichen); font:600 1rem Barlow,sans-serif; cursor:pointer; }
+  .btn:hover { background:#e2f09d; }
+  .btn.quiet { background:none; color:var(--bone); box-shadow:inset 0 0 0 1.5px var(--mist); }
+  .btn.quiet:hover { background:var(--moss); }
+  .btn.x { padding:0; width:44px; font-size:1.3rem; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin-top:16px; }
+  .actions a { color:var(--lichen); }
+  .status { color:var(--lichen); font-weight:500; }
+  .warn { color:#ffb07a; font-weight:500; margin-top:14px; }
+
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; margin-top:14px; }
+  th, td { padding:8px 6px; border-bottom:1px solid var(--edge); text-align:left; vertical-align:top; }
+  th { font-size:.88rem; font-weight:600; color:var(--mist); }
+  th:not(:first-child), td:not(:first-child) { text-align:right; white-space:nowrap; }
+  .none td:nth-child(3) { color:#ffb07a; }
+  .total td { font:700 1.6rem/1.2 "Barlow Condensed",sans-serif; color:var(--lichen); }
+
+  .tabs { display:flex; gap:6px; margin-top:26px; border-bottom:1px solid var(--edge); }
+  .tab { min-height:44px; padding:8px 16px; background:none; border:0; border-bottom:3px solid transparent; color:var(--mist); font:600 1rem Barlow,sans-serif; cursor:pointer; }
+  .tab[aria-selected=true] { color:var(--lichen); border-color:var(--lichen); }
+  .doc { background:#fff; color:#1d2620; border-radius:4px; padding:clamp(20px,4vw,44px); max-width:800px; margin:18px auto 0; overflow-wrap:anywhere; }
+  .doc h3 { color:#1d5a38; font-size:1.9rem; text-align:center; margin:0; }
+  .doc .sub { text-align:center; color:#5a665d; margin:4px auto 8px; }
+  .doc h4 { font:700 1.25rem/1.1 "Barlow Condensed",sans-serif; color:#1d5a38; margin:24px 0 10px; padding-bottom:6px; border-bottom:1px solid #d3ddd5; }
+  .doc p { color:#1d2620; margin-bottom:8px; }
+  .doc ul { margin:0 0 12px; padding-left:22px; }
+  .doc .price { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 20px; background:#e8f1e6; border-radius:6px; padding:14px 18px; margin:8px 0 14px; font-weight:600; }
+  .doc .price b { font:700 1.9rem/1.1 "Barlow Condensed",sans-serif; color:#1d5a38; }
+  #mailBody { min-height:330px; }
+  @media (max-width:860px) { .cols { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:480px) { .row.day { grid-template-columns:minmax(0,1fr) 44px; } .row.day select { grid-column:1/-1; } .field { grid-template-columns:minmax(0,1fr) 124px; } th, td { padding-inline:4px; font-size:.92rem; } }
+</style>
+</head>
+<body class="contours">
+<div class="site-bar"><nav class="site-nav" aria-label="Main">
+  <a class="name" href="../" data-site-name>MTB Tours Map</a>
+  <a href="../trail-map/">Trail map</a>
+  <a href="../planner/">Tour planner</a>
+  <a href="./" aria-current="page">Tour calculator</a>
+  <a href="../rider-level/">Rider level</a>
+  <a class="button" href="../profile/">My profile</a>
+</nav></div>
+
+<header class="band top"><div class="wrap">
+  <h1>Tour calculator</h1>
+  <p>Enter your own prices once, then the details of each tour. You get the cost, the price per rider, and an offer and email for your client. Everything you type stays in this browser.</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="cols">
+    <section class="panel">
+      <h2>Your prices</h2>
+      <p>Fill in only what you use. They are kept for your next tour.</p>
+      <div class="fields" style="margin-top:18px">
+        <div class="field"><label for="currency">Currency</label><select id="currency" data-k="p.currency"></select></div>
+      </div>
+
+      <h3>Riding days</h3>
+      <div class="fields">
+        <div class="field"><label for="p_guide">Guide<small>per guide per day</small></label><div class="unit"><input id="p_guide" type="number" inputmode="decimal" min="0" step="any" data-k="p.guide"></div></div>
+        <div class="field"><label for="p_car">Shuttle vehicle<small>per vehicle per day</small></label><div class="unit"><input id="p_car" type="number" inputmode="decimal" min="0" step="any" data-k="p.car"></div></div>
+        <div class="field"><label for="p_driver">Driver<small>per driver per day</small></label><div class="unit"><input id="p_driver" type="number" inputmode="decimal" min="0" step="any" data-k="p.driver"></div></div>
+      </div>
+
+      <h3>Bike rental</h3>
+      <div class="fields">
+        <div class="field"><label for="p_mtb">Mountain bike<small>per bike per day</small></label><div class="unit"><input id="p_mtb" type="number" inputmode="decimal" min="0" step="any" data-k="p.mtb"></div></div>
+        <div class="field"><label for="p_ebike">E-bike<small>per bike per day</small></label><div class="unit"><input id="p_ebike" type="number" inputmode="decimal" min="0" step="any" data-k="p.ebike"></div></div>
+      </div>
+
+      <h3>Accommodation and transfers</h3>
+      <div class="fields">
+        <div class="field"><label for="p_accom">Accommodation<small>per night</small></label><div class="unit"><input id="p_accom" type="number" inputmode="decimal" min="0" step="any" data-k="p.accom"></div></div>
+        <select aria-label="Accommodation price is for" data-k="p.accomMode"><option value="pp">Accommodation price is per person</option><option value="grp">Accommodation price is for the whole group</option></select>
+        <div class="field"><label for="p_air">Airport transfer<small>per transfer</small></label><div class="unit"><input id="p_air" type="number" inputmode="decimal" min="0" step="any" data-k="p.air"></div></div>
+      </div>
+
+      <h3>Your fee</h3>
+      <p style="margin-bottom:12px">A percentage added to the costs. To charge small groups differently, fill in the first two lines too.</p>
+      <div class="fields">
+        <div class="field" data-tier="0"><div class="tier">Up to <input type="number" inputmode="numeric" min="1" step="1" data-k="p.max1" aria-label="Small group, up to how many riders"> riders</div><div class="unit" data-unit="%"><input type="number" inputmode="decimal" min="0" step="any" data-k="p.fee1" aria-label="Fee percent for small groups"></div></div>
+        <div class="field" data-tier="1"><div class="tier">Up to <input type="number" inputmode="numeric" min="1" step="1" data-k="p.max2" aria-label="Medium group, up to how many riders"> riders</div><div class="unit" data-unit="%"><input type="number" inputmode="decimal" min="0" step="any" data-k="p.fee2" aria-label="Fee percent for medium groups"></div></div>
+        <div class="field" data-tier="2"><label for="p_fee3">All other groups</label><div class="unit" data-unit="%"><input id="p_fee3" type="number" inputmode="decimal" min="0" step="any" data-k="p.fee3"></div></div>
+        <div class="field"><label for="p_admin">Booking and admin fee<small>also a percentage of the costs</small></label><div class="unit" data-unit="%"><input id="p_admin" type="number" inputmode="decimal" min="0" step="any" data-k="p.admin"></div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>This tour</h2>
+      <p>Change these for each group.</p>
+      <div class="fields" style="margin-top:18px">
+        <div class="field"><label for="q_pax">Riders</label><input id="q_pax" type="number" inputmode="numeric" min="1" step="1" data-k="q.pax"></div>
+        <div class="field"><label for="q_guide">Guide days</label><input id="q_guide" type="number" inputmode="numeric" min="0" step="any" data-k="q.guide"></div>
+        <div class="field"><label for="q_guides">Guides<small>empty counts as 1</small></label><input id="q_guides" type="number" inputmode="numeric" min="1" step="1" data-k="q.guides"></div>
+        <div class="field"><label for="q_car">Shuttle days</label><input id="q_car" type="number" inputmode="numeric" min="0" step="any" data-k="q.car"></div>
+        <div class="field"><label for="q_cars">Shuttle vehicles<small>empty counts as 1</small></label><input id="q_cars" type="number" inputmode="numeric" min="1" step="1" data-k="q.cars"></div>
+        <div class="field"><label for="q_driver">Driver days<small>one driver per vehicle</small></label><input id="q_driver" type="number" inputmode="numeric" min="0" step="any" data-k="q.driver"></div>
+        <div class="field"><label for="q_bike">Bike rental<small>one bike per rider</small></label><select id="q_bike" data-k="q.bike"><option value="none">No rental</option><option value="mtb">Mountain bike</option><option value="ebike">E-bike</option></select></div>
+        <div class="field" id="bikeDays"><label for="q_bikeDays">Bike rental days</label><input id="q_bikeDays" type="number" inputmode="numeric" min="0" step="any" data-k="q.bikeDays"></div>
+        <div class="field"><label for="q_nights">Accommodation nights</label><input id="q_nights" type="number" inputmode="numeric" min="0" step="1" data-k="q.nights"></div>
+        <div class="field"><label for="q_air">Airport transfers<small>arrival and departure count as 2</small></label><input id="q_air" type="number" inputmode="numeric" min="0" step="1" data-k="q.air"></div>
+      </div>
+
+      <h3>Other costs</h3>
+      <div id="costs"></div>
+      <button class="btn quiet" id="addCost" type="button">Add a cost</button>
+
+      <h3>Cost breakdown</h3>
+      <p>Only for you. The client doesn't see it.</p>
+      <table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody id="rows"></tbody></table>
+      <p class="warn" id="warn" role="status" hidden></p>
+      <div class="actions"><button class="btn quiet" id="pdfCosts" type="button">Download costs PDF</button><span class="status" role="status"></span></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Offer for your client</h2>
+    <p>These details fill the offer and the email. Lines you leave empty are left out.</p>
+
+    <h3>Riding programme</h3>
+    <div id="days"></div>
+    <button class="btn quiet" id="addDay" type="button">Add a type of day</button>
+
+    <div class="form">
+      <div class="stack"><label for="c_company">Your company</label><input id="c_company" type="text" data-k="p.company"></div>
+      <div class="stack"><label for="c_from">Your name</label><input id="c_from" type="text" data-k="p.from"></div>
+      <div class="stack"><label for="c_name">Client name</label><input id="c_name" type="text" data-k="q.name"></div>
+      <div class="stack"><label for="c_dest">Destination</label><input id="c_dest" type="text" data-k="q.dest"></div>
+      <div class="stack"><label for="c_dates">Tour dates</label><input id="c_dates" type="text" data-k="q.dates"></div>
+      <div class="stack"><label for="c_hotel">Hotel</label><input id="c_hotel" type="text" data-k="q.hotel"></div>
+      <div class="stack"><label for="c_range">Group size to show, if not exact</label><input id="c_range" type="text" data-k="q.range" placeholder="e.g. 4 to 5"></div>
+      <div class="stack"><label for="c_round">Round the price per rider</label><select id="c_round" data-k="p.round"><option value="0">No rounding</option><option value="1">Up to a whole number</option><option value="5">Up to a multiple of 5</option><option value="10">Up to a multiple of 10</option><option value="50">Up to a multiple of 50</option><option value="100">Up to a multiple of 100</option><option value="-1">Down to a whole number</option><option value="-5">Down to a multiple of 5</option><option value="-10">Down to a multiple of 10</option><option value="-50">Down to a multiple of 50</option><option value="-100">Down to a multiple of 100</option></select></div>
+      <div class="stack"><label for="c_pay">Payment method</label><input id="c_pay" type="text" data-k="p.pay" placeholder="e.g. bank transfer"></div>
+      <div class="stack"><label for="c_deposit">Deposit (%)</label><input id="c_deposit" type="number" inputmode="decimal" min="0" max="100" step="any" data-k="p.deposit"></div>
+      <div class="stack"><label for="c_due">Balance due, days before the tour</label><input id="c_due" type="number" inputmode="numeric" min="0" step="1" data-k="p.due"></div>
+      <label class="check"><input type="checkbox" data-k="q.private"> Private tour, not combined with other groups</label>
+    </div>
+    <div class="form">
+      <div class="stack"><label for="c_extra">Also included, one per line</label><textarea id="c_extra" data-k="q.extra" placeholder="e.g. Lunch on riding days"></textarea></div>
+      <div class="stack"><label for="c_terms">Your booking and cancellation terms, one per line</label><textarea id="c_terms" data-k="p.terms" placeholder="e.g. what happens to the deposit if the client cancels"></textarea></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabDoc" type="button" aria-selected="true" aria-controls="paneDoc">Offer</button>
+      <button class="tab" role="tab" id="tabMail" type="button" aria-selected="false" aria-controls="paneMail">Email</button>
+    </div>
+    <div id="paneDoc" role="tabpanel" aria-labelledby="tabDoc">
+      <div class="actions"><button class="btn" id="pdfOffer" type="button">Download offer PDF</button><span class="status" id="offerStatus" role="status"></span></div>
+      <div class="doc" id="doc"></div>
+    </div>
+    <div id="paneMail" role="tabpanel" aria-labelledby="tabMail" hidden>
+      <div class="actions"><button class="btn" id="copyMail" type="button">Copy email</button><button class="btn quiet" id="redoMail" type="button">Write it again from the details</button><span class="status" id="mailStatus" role="status"></span></div>
+      <div class="form" style="grid-template-columns:minmax(0,1fr)">
+        <div class="stack"><label for="mailSubject">Subject</label><input id="mailSubject" type="text"></div>
+        <div class="stack"><label for="mailBody">Message</label><textarea id="mailBody"></textarea></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="btn quiet" id="newTour" type="button">Start a new tour, keep my prices</button>
+    <button class="btn quiet" id="clearAll" type="button">Clear everything</button>
+    <span class="status" id="clearStatus" role="status"></span>
+  </div>
+</div></main>
+<script src="../config.js?v=4"></script>
+<script>document.querySelector('[data-site-name]').textContent = SITE.name; document.title = 'Tour calculator | ' + SITE.name;</script>
+<script src="../lib/jspdf.umd.min.js"></script>
+<script src="calculator.js?v=1"></script>
+</body>
+</html>
