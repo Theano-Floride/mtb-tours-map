@@ -105,7 +105,10 @@ function createGuideView({ db, busy, must, say }) {
   return {
     drawHeading,
     async open(guide) {
-      riders = await must(db.rpc('my_riders'));
+      const [list, plan] = await Promise.all([must(db.rpc('my_riders')), loadPlan(db)]);
+      riders = list;
+      drawPlan($('plan'), db, plan);
+      $('planTools').hidden = !plan.unlocked;
       picked ??= new Set(savedGroup().shares);
       picked = new Set(riders.map((r) => r.share_id).filter((id) => picked.has(id)));
       drawHeading(guide);

@@ -21,13 +21,22 @@
          days:[{ type:'shuttle', n:'', text:'' }], costs:[] },
   });
 
-  let S = blank();
-  try {
+  // Shown at ?sample. Every name and price here is made up.
+  const sample = () => {
+    const s = blank();
+    Object.assign(s.p, { guide:'200', car:'100', driver:'100', mtb:'50', accom:'60', air:'80', fee3:'15', company:'Sample Trails', from:'Alex', round:'5', pay:'bank transfer', deposit:'30', due:'30' });
+    Object.assign(s.q, { pax:'6', guide:'3', car:'3', driver:'3', bike:'mtb', bikeDays:'3', nights:'4', air:'2', name:'Sample client', dest:'the sample mountains',
+      dates:'three days in May', private:true, extra:'Lunch on riding days', days:[{ type:'shuttle', n:'3', text:'' }], costs:[{ name:'Lunches', price:'15', qty:'3', per:'rider', show:false }] });
+    return s;
+  };
+
+  let S = isSample ? sample() : blank();
+  if (!isSample) try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     for (const g of ['p', 'q']) for (const k in S[g])
       if (typeof saved?.[g]?.[k] === typeof S[g][k] && Array.isArray(saved[g][k]) === Array.isArray(S[g][k])) S[g][k] = saved[g][k];
   } catch { /* nothing saved, or storage is off */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage is off */ } };
+  const save = () => { if (isSample) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage is off */ } };
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);

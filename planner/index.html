@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" class="locked"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MTB group tour planner</title>
 <meta name="claude:search" content="A planner for mountain bike guides that builds a group tour from graded trails. Pick a group level, a target downhill distance and metres of climbing, and it suggests up to three loops with an elevation profile and a timed day schedule. Dark forest green look, like a trailhead sign board with colour-coded trail grades. Also: ride planner, MTB itinerary builder.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -44,7 +44,7 @@ td select{background:var(--card);color:var(--ink);border-color:var(--line);min-h
 .ass ol{padding-inline-start:20px;max-width:80ch}.ass li{margin-bottom:6px}.ass li b{color:var(--acc)}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
-</style><link rel="stylesheet" href="../theme.css?v=2"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="contours">
+</style><link rel="stylesheet" href="../theme.css?v=2"><link rel="stylesheet" href="../access.css?v=1"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="contours">
 <div class="site-bar"><nav class="site-nav" aria-label="Main">
   <a class="name" href="../" data-site-name>MTB Tours Map</a>
   <a href="../trail-map/">Trail map</a>
@@ -54,7 +54,9 @@ pre,.scroll{overflow-x:auto}
   <a class="button" href="../profile/">My profile</a>
 </nav></div>
 
-<header class="band top"><div class="wrap">
+<section id="gate"></section>
+
+<header class="band top tool-only"><div class="wrap">
 <h1>Group tour planner</h1>
 <p>Set the group and the day you want. The planner links graded trails into loops from your start and times the day.</p>
 <div class="grp" id="grp" hidden><div><b id="grpt"></b><span id="grpn"></span></div><a class="btn" href="../profile/">Change riders</a><button class="btn" id="grpx" type="button">Clear group</button></div>
@@ -68,16 +70,16 @@ pre,.scroll{overflow-x:auto}
 <label>Start and finish<select id="base"></select></label>
 <label class="chk" id="liftl"><input id="lift" type="checkbox"> Gondola allowed</label>
 </form></div></header>
-<main class="band"><div class="wrap">
+<main class="band tool-only"><div class="wrap">
 <div class="opts" id="opts" role="group" aria-label="Suggested tours"></div>
 <div class="stats" id="stats"></div>
 <div class="fig" id="fig"><svg id="prof" role="img" aria-label="Elevation profile of the selected tour"></svg></div>
-<div class="imp"><p class="note" id="src">Sample trail network and timing figures are made up for the prototype.</p><button class="btn" id="mine" type="button" hidden>Use my trail map</button><label class="btn">Load trail library<input id="file" type="file" accept=".json,application/json"></label><button class="btn" id="reset" type="button" hidden>Back to sample trails</button></div><p class="note" id="impmsg" role="status"></p>
+<div class="imp not-in-sample"><p class="note" id="src">Sample trail network and timing figures are made up for the prototype.</p><button class="btn" id="mine" type="button" hidden>Use my trail map</button><label class="btn">Load trail library<input id="file" type="file" accept=".json,application/json"></label><button class="btn" id="reset" type="button" hidden>Back to sample trails</button></div><p class="note" id="impmsg" role="status"></p>
 <div class="grid" style="margin-top:28px">
 <section><h2>Day schedule</h2><ol class="sched" id="sched"></ol></section>
 <section><h2>Trail library</h2><p class="note" style="margin-top:-6px">Change a trail's level and the plan updates.</p><div class="scroll"><table class="stack" id="tt"><thead><tr><th>Trail</th><th>Type</th><th>Route</th><th>km</th><th>Up m</th><th>Down m</th><th>Level</th></tr></thead><tbody></tbody></table></div></section>
 </div>
-<section class="ass" style="margin-top:36px"><h2>Guesses to confirm</h2><ol>
+<section class="ass not-in-sample" style="margin-top:36px"><h2>Guesses to confirm</h2><ol>
 <li><b>Levels.</b> Four levels, Beginner to Expert, the same as the trail map. A group rides descents up to its own level and finds descents two levels below too easy.</li>
 <li><b>Climbing pace.</b> 300, 400, 500 and 600 m per hour by climbing pace, Beginner to Expert, plus 15 km/h on the flat part of a climb.</li>
 <li><b>Descending pace.</b> 7, 10, 12 and 15 km/h by group level, about 12% slower on a trail at the group's own level.</li>
@@ -90,6 +92,9 @@ pre,.scroll{overflow-x:auto}
 </div></main>
 <script src="../config.js?v=4"></script>
 <script>document.querySelector('[data-site-name]').textContent = SITE.name;</script>
+<script src="../lib/supabase.js?v=4"></script>
+<script src="../access.js?v=1"></script>
+<script>guardTool('Tour planner', 'Change the group, the targets or a trail’s level and see the plan change.');</script>
 <script>
 {
 let N={V:{n:'Village',e:600},C:{n:'Chapel',e:900},S:{n:'Saddle',e:1250},R:{n:'Ridge',e:1550},L:{n:'Lake',e:1050},T:{n:'Gondola top',e:1800}};
@@ -208,8 +213,8 @@ function use(t,n,src,msg){T=t;N=n;SRC=src;
   $('base').innerHTML=ids.map(id=>`<option value="${esc(id)}"${id===BASE?' selected':''}>${esc(N[id].n)}</option>`).join('');
   $('src').textContent=src==='sample'?'Sample trail network and timing figures are made up for the prototype.':'Using your trail library. Timing figures are still guesses.';
   $('reset').hidden=src==='sample';$('impmsg').textContent=msg||'';save();table();run()}
-function save(){try{if(SRC==='lib')localStorage.setItem('mtb-planner-lib',JSON.stringify({T,N}));else localStorage.setItem('mtb-grades',JSON.stringify(Object.fromEntries(SAMPLE.map(t=>[t.id,t.lv]))))}catch(e){}}
-function load(){let lib=null;try{lib=JSON.parse(localStorage.getItem('mtb-planner-lib')||'null');const g=JSON.parse(localStorage.getItem('mtb-grades')||'{}');SAMPLE.forEach(t=>{if(g[t.id])t.lv=Math.min(4,+g[t.id])})}catch(e){}
+function save(){if(isSample)return;try{if(SRC==='lib')localStorage.setItem('mtb-planner-lib',JSON.stringify({T,N}));else localStorage.setItem('mtb-grades',JSON.stringify(Object.fromEntries(SAMPLE.map(t=>[t.id,t.lv]))))}catch(e){}}
+function load(){if(isSample)return use(SAMPLE,SAMPLE_N,'sample','');let lib=null;try{lib=JSON.parse(localStorage.getItem('mtb-planner-lib')||'null');const g=JSON.parse(localStorage.getItem('mtb-grades')||'{}');SAMPLE.forEach(t=>{if(g[t.id])t.lv=Math.min(4,+g[t.id])})}catch(e){}
   if(lib&&Array.isArray(lib.T)&&lib.N)use(lib.T,lib.N,'lib','');else use(SAMPLE,SAMPLE_N,'sample','')}
 function table(){$('tt').tBodies[0].innerHTML=T.filter(t=>t.k!=='lift'&&inArea(t.a)).map(t=>`<tr><td>${esc(t.name)}</td><td>${t.k==='climb'?'Climb':'Descent'}</td><td>${esc(N[t.a].n)} to ${esc(N[t.b].n)}</td><td class="n">${f1(t.d)}</td><td class="n">${t.up}</td><td class="n">${t.dn}</td><td><select data-id="${esc(t.id)}" aria-label="Level of ${esc(t.name)}">${t.lv?'':'<option value="0" selected>Not set</option>'}${LV.slice(1).map((n,i)=>`<option value="${i+1}"${t.lv===i+1?' selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('')}
 $('f').addEventListener('input',run);$('f').addEventListener('submit',e=>e.preventDefault());
@@ -223,7 +228,7 @@ let mine=null;try{mine=JSON.parse(localStorage.getItem('mtb-trails.v1')||'null')
 $('mine').hidden=!mine?.length;
 $('mine').addEventListener('click',()=>{try{const lib=fromLibrary({trails:mine});use(lib.T,lib.N,'lib',lib.msg)}catch(err){$('impmsg').textContent='Could not use your trail map: '+err.message}});
 // The riders a guide ticked on their profile page. Without a known level the plan starts from Beginner.
-let grp=null;try{grp=JSON.parse(sessionStorage.getItem('mtb-group')||'null')}catch(e){}
+let grp=null;if(!isSample)try{grp=JSON.parse(sessionStorage.getItem('mtb-group')||'null')}catch(e){}
 if(grp?.names?.length){
   $('lv').value=grp.descent||1;$('cv').value=grp.climb||1;
   $('grpt').textContent=`Planning for ${grp.names.length} ${grp.names.length===1?'rider':'riders'}: ${grp.names.join(', ')}`;

@@ -1,0 +1,21 @@
+/* Guide plans: price cards and the lock on the tour planner and calculator. */
+.sample .not-in-sample { display:none !important; }
+.sample #gate { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px; max-width:none; margin-inline:max(5vw,16px); padding:16px 20px; border-radius:10px; background:var(--moss); }
+.sample #gate > p { margin:0; flex:1 1 280px; color:var(--bone); }
+.locked .tool-only { display:none !important; }
+#gate { max-width:760px; margin:0 auto; padding:clamp(24px,6vw,72px) 20px 80px; }
+#gate h1 { margin:0 0 12px; }
+#gate > p { margin:0 0 20px; color:var(--mist); font-size:1.1rem; max-width:56ch; }
+.plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:12px; margin:16px 0; }
+.plan { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; padding:20px; border-radius:10px; background:var(--moss); }
+.plan b { font:700 2.6rem/1 "Barlow Condensed","Arial Narrow",sans-serif; color:var(--bone); }
+.plan span, .plan-note { color:var(--mist); }
+.plan .plan-button { flex:1 0 100%; margin-top:10px; }
+.plan-status { margin:0; font-weight:500; }
+.plan-note { margin:0; font-size:.92rem; }
+.plan-actions { display:flex; flex-wrap:wrap; gap:12px; }
+.plan-button { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border:0; border-radius:6px; background:var(--lichen); color:var(--on-lichen); font:600 1rem Barlow,system-ui,sans-serif; text-decoration:none; cursor:pointer; }
+.plan-button:hover { background:#e2f09d; }
+.plan-button.quiet { background:none; color:var(--bone); box-shadow:inset 0 0 0 1.5px var(--mist); }
+.plan-button.quiet:hover { background:var(--moss); }
+.plan-button:disabled { opacity:.5; cursor:default; }

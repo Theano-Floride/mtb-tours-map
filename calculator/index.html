@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../theme.css?v=2">
+<link rel="stylesheet" href="../access.css?v=1">
 <style>
   * { box-sizing:border-box; min-width:0; }
   body { margin:0; color:var(--bone); font:16px/1.55 Barlow,system-ui,sans-serif; overflow-x:clip; }
@@ -85,6 +86,7 @@
   .doc .price { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 20px; background:#e8f1e6; border-radius:6px; padding:14px 18px; margin:8px 0 14px; font-weight:600; }
   .doc .price b { font:700 1.9rem/1.1 "Barlow Condensed",sans-serif; color:#1d5a38; }
   #mailBody { min-height:330px; }
+  .sample .cols { grid-template-columns:minmax(0,1fr); }
   @media (max-width:860px) { .cols { grid-template-columns:minmax(0,1fr); } }
   @media (max-width:480px) { .row.day { grid-template-columns:minmax(0,1fr) 44px; } .row.day select { grid-column:1/-1; } .field { grid-template-columns:minmax(0,1fr) 124px; } th, td { padding-inline:4px; font-size:.92rem; } }
 </style>
@@ -99,14 +101,16 @@
   <a class="button" href="../profile/">My profile</a>
 </nav></div>
 
-<header class="band top"><div class="wrap">
+<section id="gate"></section>
+
+<header class="band top tool-only"><div class="wrap">
   <h1>Tour calculator</h1>
   <p>Enter your own prices once, then the details of each tour. You get the cost, the price per rider, and an offer and email for your client. Everything you type stays in this browser.</p>
 </div></header>
 
-<main class="band"><div class="wrap">
+<main class="band tool-only"><div class="wrap">
   <div class="cols">
-    <section class="panel">
+    <section class="panel not-in-sample">
       <h2>Your prices</h2>
       <p>Fill in only what you use. They are kept for your next tour.</p>
       <div class="fields" style="margin-top:18px">
@@ -145,8 +149,8 @@
 
     <section class="panel">
       <h2>This tour</h2>
-      <p>Change these for each group.</p>
-      <div class="fields" style="margin-top:18px">
+      <p class="not-in-sample">Change these for each group.</p>
+      <div class="fields not-in-sample" style="margin-top:18px">
         <div class="field"><label for="q_pax">Riders</label><input id="q_pax" type="number" inputmode="numeric" min="1" step="1" data-k="q.pax"></div>
         <div class="field"><label for="q_guide">Guide days</label><input id="q_guide" type="number" inputmode="numeric" min="0" step="any" data-k="q.guide"></div>
         <div class="field"><label for="q_guides">Guides<small>empty counts as 1</small></label><input id="q_guides" type="number" inputmode="numeric" min="1" step="1" data-k="q.guides"></div>
@@ -159,27 +163,27 @@
         <div class="field"><label for="q_air">Airport transfers<small>arrival and departure count as 2</small></label><input id="q_air" type="number" inputmode="numeric" min="0" step="1" data-k="q.air"></div>
       </div>
 
-      <h3>Other costs</h3>
-      <div id="costs"></div>
-      <button class="btn quiet" id="addCost" type="button">Add a cost</button>
+      <h3 class="not-in-sample">Other costs</h3>
+      <div id="costs" class="not-in-sample"></div>
+      <button class="btn quiet not-in-sample" id="addCost" type="button">Add a cost</button>
 
       <h3>Cost breakdown</h3>
       <p>Only for you. The client doesn't see it.</p>
       <table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody id="rows"></tbody></table>
       <p class="warn" id="warn" role="status" hidden></p>
-      <div class="actions"><button class="btn quiet" id="pdfCosts" type="button">Download costs PDF</button><span class="status" role="status"></span></div>
+      <div class="actions not-in-sample"><button class="btn quiet" id="pdfCosts" type="button">Download costs PDF</button><span class="status" role="status"></span></div>
     </section>
   </div>
 
   <section class="panel">
     <h2>Offer for your client</h2>
-    <p>These details fill the offer and the email. Lines you leave empty are left out.</p>
+    <p class="not-in-sample">These details fill the offer and the email. Lines you leave empty are left out.</p>
 
-    <h3>Riding programme</h3>
-    <div id="days"></div>
-    <button class="btn quiet" id="addDay" type="button">Add a type of day</button>
+    <h3 class="not-in-sample">Riding programme</h3>
+    <div id="days" class="not-in-sample"></div>
+    <button class="btn quiet not-in-sample" id="addDay" type="button">Add a type of day</button>
 
-    <div class="form">
+    <div class="form not-in-sample">
       <div class="stack"><label for="c_company">Your company</label><input id="c_company" type="text" data-k="p.company"></div>
       <div class="stack"><label for="c_from">Your name</label><input id="c_from" type="text" data-k="p.from"></div>
       <div class="stack"><label for="c_name">Client name</label><input id="c_name" type="text" data-k="q.name"></div>
@@ -193,7 +197,7 @@
       <div class="stack"><label for="c_due">Balance due, days before the tour</label><input id="c_due" type="number" inputmode="numeric" min="0" step="1" data-k="p.due"></div>
       <label class="check"><input type="checkbox" data-k="q.private"> Private tour, not combined with other groups</label>
     </div>
-    <div class="form">
+    <div class="form not-in-sample">
       <div class="stack"><label for="c_extra">Also included, one per line</label><textarea id="c_extra" data-k="q.extra" placeholder="e.g. Lunch on riding days"></textarea></div>
       <div class="stack"><label for="c_terms">Your booking and cancellation terms, one per line</label><textarea id="c_terms" data-k="p.terms" placeholder="e.g. what happens to the deposit if the client cancels"></textarea></div>
     </div>
@@ -203,11 +207,11 @@
       <button class="tab" role="tab" id="tabMail" type="button" aria-selected="false" aria-controls="paneMail">Email</button>
     </div>
     <div id="paneDoc" role="tabpanel" aria-labelledby="tabDoc">
-      <div class="actions"><button class="btn" id="pdfOffer" type="button">Download offer PDF</button><span class="status" id="offerStatus" role="status"></span></div>
+      <div class="actions not-in-sample"><button class="btn" id="pdfOffer" type="button">Download offer PDF</button><span class="status" id="offerStatus" role="status"></span></div>
       <div class="doc" id="doc"></div>
     </div>
     <div id="paneMail" role="tabpanel" aria-labelledby="tabMail" hidden>
-      <div class="actions"><button class="btn" id="copyMail" type="button">Copy email</button><button class="btn quiet" id="redoMail" type="button">Write it again from the details</button><span class="status" id="mailStatus" role="status"></span></div>
+      <div class="actions not-in-sample"><button class="btn" id="copyMail" type="button">Copy email</button><button class="btn quiet" id="redoMail" type="button">Write it again from the details</button><span class="status" id="mailStatus" role="status"></span></div>
       <div class="form" style="grid-template-columns:minmax(0,1fr)">
         <div class="stack"><label for="mailSubject">Subject</label><input id="mailSubject" type="text"></div>
         <div class="stack"><label for="mailBody">Message</label><textarea id="mailBody"></textarea></div>
@@ -215,7 +219,7 @@
     </div>
   </section>
 
-  <div class="actions">
+  <div class="actions not-in-sample">
     <button class="btn quiet" id="newTour" type="button">Start a new tour, keep my prices</button>
     <button class="btn quiet" id="clearAll" type="button">Clear everything</button>
     <span class="status" id="clearStatus" role="status"></span>
@@ -223,7 +227,10 @@
 </div></main>
 <script src="../config.js?v=4"></script>
 <script>document.querySelector('[data-site-name]').textContent = SITE.name; document.title = 'Tour calculator | ' + SITE.name;</script>
+<script src="../lib/supabase.js?v=4"></script>
+<script src="../access.js?v=1"></script>
+<script>guardTool('Tour calculator', 'With your own prices you get this for every tour, ready to send as a PDF.');</script>
 <script src="../lib/jspdf.umd.min.js"></script>
-<script src="calculator.js?v=1"></script>
+<script src="calculator.js?v=2"></script>
 </body>
 </html>

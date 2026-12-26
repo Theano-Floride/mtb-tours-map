@@ -20,7 +20,8 @@
   let guide = null; // this account's guide profile, if it has one
   let view = 'rider';
   let asGuide = new URLSearchParams(location.search).get('as') === 'guide'; // came from “Create a guide profile”
-  let signingUp = !linkResult.has('error'); // someone arriving from an old email link already has an account
+  // Someone pressing “Sign in” elsewhere, or arriving from an old email link, already has an account.
+  let signingUp = !linkResult.has('error') && !new URLSearchParams(location.search).has('signin');
 
   // ---------- small helpers ----------
 
