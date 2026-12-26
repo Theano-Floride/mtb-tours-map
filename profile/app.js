@@ -1,4 +1,4 @@
-// Rider profile: account, private rides, level and the share link.
+// Account, rider profile (private rides, level, sharing) and switching to the guide profile.
 {
   const $ = (id) => document.getElementById(id);
   const MAX_BYTES = 20 * 1024 * 1024; // same limit as the storage bucket
@@ -17,6 +17,9 @@
   let user = null;
   let profile = null;
   let rides = [];
+  let guide = null; // this account's guide profile, if it has one
+  let view = 'rider';
+  let asGuide = new URLSearchParams(location.search).get('as') === 'guide'; // came from “Create a guide profile”
   let signingUp = !linkResult.has('error'); // someone arriving from an old email link already has an account
 
   // ---------- small helpers ----------
@@ -33,6 +36,8 @@
     if (control.closest('#rides')) return $('filesLabel').after($('message'));
     const form = control.closest('form');
     if (form) return form.append($('message'));
+    if (control.closest('#sharedWith')) return $('guidePick').after($('message'));
+    if (control.closest('#riders')) return $('riderTools').before($('message'));
     return (control.closest('#shareOff, #shareOn, .actions') || control).after($('message'));
   }
 
@@ -42,6 +47,7 @@
     weak_password: 'This password is too easy to guess. Try a longer one.',
     email_not_confirmed: 'First open the confirmation email we sent you.',
     email_address_not_authorized: 'Profiles are still being tested, so new riders can’t sign up yet.',
+    guide_name_taken: 'Another guide already uses this name. Choose a different one.',
     email_address_invalid: 'This email doesn’t look right.',
     over_request_rate_limit: 'Too many attempts. Wait a few minutes.',
     over_email_send_rate_limit: 'Too many emails were sent. Try again in an hour.',
@@ -73,8 +79,17 @@
       if (id === 'auth') $('authForm').append($('message'));
       else $('auth').before($('message'));
     }
-    for (const section of ['auth', 'nameSetup', 'newPassword', 'profile']) $(section).hidden = section !== id;
+    for (const section of ['auth', 'setup', 'newPassword', 'profile', 'guide']) $(section).hidden = section !== id;
     $('signOut').hidden = !user;
+    const inProfile = id === 'profile' || id === 'guide';
+    $('account').hidden = !inProfile;
+    $('roleTabs').hidden = !inProfile || !profile || !guide;
+    $('showRider').setAttribute('aria-pressed', id === 'profile');
+    $('showGuide').setAttribute('aria-pressed', id === 'guide');
+    $('addRole').hidden = Boolean(profile && guide);
+    $('addRole').textContent = profile ? 'I’m also a guide' : 'I’m also a rider';
+    $('deleteGuide').hidden = id !== 'guide';
+    $('deleteConfirm').hidden = $('deleteGuideConfirm').hidden = true;
   }
 
   // ---------- rides and level ----------
@@ -160,6 +175,35 @@
     draw();
   }
 
+  // ---------- sharing with guides ----------
+
+  async function drawSharing() {
+    const [guides, shares] = await Promise.all([
+      loadAll(() => db.from('guides').select('id, name, area').order('name').order('id')),
+      loadAll(() => db.from('profile_shares').select('id, guide_id, created_at').order('created_at').order('id')),
+    ]);
+    const shared = new Set(shares.map((s) => s.guide_id));
+    const free = guides.filter((g) => !shared.has(g.id));
+    $('guideSelect').replaceChildren(new Option('Choose a guide or company', ''),
+      ...free.map((g) => new Option(`${g.name} (${g.area})`, g.id)));
+    $('guidePick').hidden = !free.length;
+    $('noGuides').hidden = guides.length > 0;
+    $('sharedWith').replaceChildren(...shares.map((share) => {
+      const { name, area } = guides.find((g) => g.id === share.guide_id) ?? { name: 'Guide', area: '' };
+      const stop = el('button', { className: 'ghost', type: 'button', textContent: 'Stop sharing' });
+      stop.setAttribute('aria-label', `Stop sharing with ${name}`);
+      stop.onclick = busy(stop, async () => {
+        await must(db.from('profile_shares').delete().eq('id', share.id));
+        await drawSharing();
+        say(`${name} can no longer see your profile.`);
+      });
+      return el('li', {},
+        el('div', {}, el('b', { textContent: name }),
+          el('div', { className: 'muted', textContent: `${area} · shared on ${day(share.created_at)}` })),
+        stop);
+    }));
+  }
+
   // ---------- drawing ----------
 
   const shareLink = () => new URL(`share.html#t=${profile.share_token}`, location.href).href;
@@ -196,12 +240,12 @@
 
   // ---------- opening the page ----------
 
-  async function loadRides() {
+  // Reads a whole list, however many pages it takes.
+  async function loadAll(query) {
     const pageSize = 100;
     const all = [];
     for (;;) {
-      const page = await must(db.from('rides').select().order('created_at', { ascending: false }).order('id')
-        .range(all.length, all.length + pageSize - 1));
+      const page = await must(query().range(all.length, all.length + pageSize - 1));
       all.push(...page);
       if (page.length < pageSize) return all;
     }
@@ -211,38 +255,104 @@
     await must(db.from('profiles').insert({ id: user.id, display_name: name }));
   }
 
+  // Creates or renames the guide profile.
+  async function saveGuide(name, area) {
+    const table = db.from('guides');
+    const { error } = await (guide
+      ? table.update({ name, area }).eq('id', user.id)
+      : table.insert({ name, area }));
+    if (error?.code === '23505') throw Object.assign(error, { code: 'guide_name_taken' });
+    if (error) throw error;
+  }
+
+  const createRole = (role, name, area) => (role === 'guide' ? saveGuide(name, area) : createProfile(name));
+
+  async function loadProfiles() {
+    [profile, guide] = await Promise.all(['profiles', 'guides'].map((table) =>
+      must(db.from(table).select().eq('id', user.id).maybeSingle())));
+  }
+
+  const lastView = (id) => `mtb-profile-view:${id}`;
+
+  async function show(next) {
+    view = next;
+    localStorage.setItem(lastView(user.id), view);
+    if (view === 'guide') {
+      await guideView.open(guide);
+      return showOnly('guide');
+    }
+    rides = await loadAll(() => db.from('rides').select().order('created_at', { ascending: false }).order('id'));
+    $('trailsOnly').checked = profile.trails_only || !rides.length || rides.some((r) => !r.surface_known);
+    draw();
+    await drawSharing();
+    showOnly('profile');
+  }
+
+  function openSetup(role, name = '', area = '') {
+    $('setupForm').elements.setupRole.value = role;
+    $('setupForm').querySelector('.roles').hidden = Boolean(profile || guide); // adding the other one
+    $('setupCancel').hidden = !profile && !guide;
+    $('setupName').value = name;
+    $('setupArea').value = area;
+    drawRoles();
+    showOnly('setup');
+  }
+
   async function open(session) {
     user = session?.user ?? null;
     if (!user) {
-      profile = null;
+      profile = guide = null;
       rides = [];
+      guideView.clear();
       return showOnly('auth');
     }
     signingUp = false; // after signing out, offer sign-in
     drawAuth();
     if (choosingPassword) return showOnly('newPassword');
-    const load = () => must(db.from('profiles').select().eq('id', user.id).maybeSingle());
-    profile = await load();
-    if (!profile && user.user_metadata?.display_name) {
-      await createProfile(user.user_metadata.display_name);
-      profile = await load();
+    await loadProfiles();
+    if (!profile && !guide) {
+      const { account_type: role = 'rider', display_name: name, area } = user.user_metadata ?? {};
+      if (!name) return openSetup(role);
+      try {
+        await createRole(role, name, area);
+      } catch (error) {
+        if (error.code !== 'guide_name_taken') throw error;
+        openSetup(role, name, area); // taken while the confirmation email was on its way
+        return say(explain(error), true);
+      }
+      await loadProfiles();
     }
-    if (!profile) return showOnly('nameSetup');
-    rides = await loadRides();
-    $('trailsOnly').checked = profile.trails_only || !rides.length || rides.some((r) => !r.surface_known);
-    draw();
-    showOnly('profile');
+    const wantsGuide = asGuide;
+    asGuide = false; // only when the page opens, not after signing in again
+    if (wantsGuide && !guide) return openSetup('guide');
+    const wanted = wantsGuide ? 'guide' : localStorage.getItem(lastView(user.id));
+    await show(guide && (!profile || wanted === 'guide') ? 'guide' : 'rider');
   }
 
   function drawAuth() {
     $('authTitle').textContent = signingUp ? 'New profile' : 'Sign in';
     $('authSubmit').textContent = signingUp ? 'Create profile' : 'Sign in';
     $('authSwitch').textContent = signingUp ? 'I already have an account' : 'New account';
-    $('nameField').hidden = !signingUp;
+    $('newAccount').hidden = !signingUp;
     $('forgot').hidden = signingUp;
-    $('name').required = signingUp;
     $('password').autocomplete = signingUp ? 'new-password' : 'current-password';
+    drawRoles();
   }
+
+  // Guides are asked for a company name and an area, riders only for their name.
+  function drawRoles() {
+    const isGuide = $('authForm').elements.role.value === 'guide';
+    $('nameLabel').textContent = nameLabel(isGuide);
+    $('areaField').hidden = !isGuide;
+    $('name').required = signingUp;
+    $('name').autocomplete = isGuide ? 'organization' : 'name';
+    $('area').required = signingUp && isGuide;
+    const addsGuide = $('setupForm').elements.setupRole.value === 'guide';
+    $('setupNameLabel').textContent = nameLabel(addsGuide);
+    $('setupAreaField').hidden = !addsGuide;
+    $('setupArea').required = addsGuide;
+  }
+  const nameLabel = (isGuide) => (isGuide ? 'Guide or company name riders will see' : 'Name your guide will see');
 
   // ---------- buttons ----------
 
@@ -252,7 +362,12 @@
     const credentials = { email: $('email').value.trim(), password: $('password').value };
     const { session, user: account } = await must(signingUp
       ? db.auth.signUp({ ...credentials, options: {
-        data: { display_name: $('name').value.trim() }, emailRedirectTo: location.href.split('#')[0] } })
+        data: {
+          account_type: $('authForm').elements.role.value,
+          display_name: $('name').value.trim(),
+          area: $('area').value.trim(),
+        },
+        emailRedirectTo: location.origin + location.pathname } })
       : db.auth.signInWithPassword(credentials));
     $('password').value = '';
     // With email confirmation on, Supabase answers a taken email with an account without identities.
@@ -266,7 +381,7 @@
       $('email').focus();
       return say('Enter your email in the field above first, then press the button again.', true);
     }
-    await must(db.auth.resetPasswordForEmail($('email').value.trim(), { redirectTo: location.href.split('#')[0] }));
+    await must(db.auth.resetPasswordForEmail($('email').value.trim(), { redirectTo: location.origin + location.pathname }));
     say('If there is an account with this email, we sent you a link to set a new password. Check your spam folder too.');
   });
 
@@ -278,9 +393,34 @@
     say('Your new password is saved.');
   });
 
-  $('nameForm').onsubmit = busy($('nameForm').querySelector('button'), async () => {
-    await createProfile($('newName').value.trim());
-    await open({ user });
+  for (const form of ['authForm', 'setupForm']) {
+    $(form).querySelector('.roles').onchange = drawRoles;
+  }
+
+  $('setupForm').onsubmit = busy($('setupForm').querySelector('button'), async () => {
+    const role = $('setupForm').elements.setupRole.value;
+    await createRole(role, $('setupName').value.trim(), $('setupArea').value.trim());
+    await loadProfiles();
+    await show(role);
+  });
+  $('setupCancel').onclick = () => { say(''); showOnly(view === 'guide' ? 'guide' : 'profile'); };
+  $('addRole').onclick = () => { say(''); openSetup(profile ? 'guide' : 'rider'); };
+  $('showRider').onclick = busy($('showRider'), () => show('rider'));
+  $('showGuide').onclick = busy($('showGuide'), () => show('guide'));
+
+  $('guideForm').onsubmit = busy($('guideForm').querySelector('button'), async () => {
+    await saveGuide($('guideNameEdit').value.trim(), $('guideAreaEdit').value.trim());
+    await loadProfiles();
+    guideView.drawHeading(guide);
+    say('Saved.');
+  });
+
+  $('guideShare').onclick = busy($('guideShare'), async () => {
+    const choice = $('guideSelect').selectedOptions[0];
+    if (!choice?.value) return say('Choose a guide or company first.', true);
+    await must(db.from('profile_shares').insert({ guide_id: choice.value }));
+    await drawSharing();
+    say(`Shared. ${choice.text} can now see your level.`);
   });
 
   $('signOut').onclick = busy($('signOut'), async () => {
@@ -344,6 +484,17 @@
   };
 
   $('deleteAccount').onclick = () => { $('deleteConfirm').hidden = false; $('deleteNo').focus(); };
+  $('deleteGuide').onclick = () => { $('deleteGuideConfirm').hidden = false; $('deleteGuideNo').focus(); };
+  $('deleteGuideNo').onclick = () => { $('deleteGuideConfirm').hidden = true; };
+  $('deleteGuideYes').onclick = busy($('deleteGuideYes'), async () => {
+    await must(db.from('guides').delete().eq('id', user.id));
+    guideView.clear();
+    await loadProfiles();
+    if (profile) await show('rider');
+    else openSetup('rider');
+    say('Your guide profile has been deleted.');
+  });
+
   $('deleteNo').onclick = () => { $('deleteConfirm').hidden = true; };
   $('deleteYes').onclick = busy($('deleteYes'), async () => {
     const bucket = db.storage.from('rides');
@@ -362,7 +513,9 @@
 
   // ---------- start ----------
 
+  if (asGuide) $('authForm').elements.role.value = 'guide';
   document.querySelector('[data-site-name]').textContent = SITE.name;
+  const guideView = createGuideView({ db, busy, must, say });
   drawAuth();
   if (!configured) {
     say('Profiles are not active yet.');

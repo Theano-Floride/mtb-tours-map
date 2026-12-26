@@ -45,7 +45,8 @@
 
   .guides { position:relative; padding-block:clamp(48px,7vw,96px); isolation:isolate; }
   .guides::before { content:""; position:absolute; inset:0; z-index:-1; background:url(home/contours.svg) 50% 0/max(1700px,100%) auto; opacity:.2; }
-  .guides h2 { margin-bottom:clamp(22px,3vw,36px); }
+  .guides .lead { margin:12px 0 20px; font-size:1.1rem; }
+  .guides .tools { margin-top:clamp(26px,3.5vw,44px); }
   .tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
   .tool { display:flex; flex-direction:column; gap:10px; padding:clamp(22px,2.6vw,36px); border-radius:10px; background:var(--forest); text-decoration:none; transition:background .15s; }
   .tool:hover { background:#143022; }
@@ -114,19 +115,31 @@
     <a class="button" href="profile/">My profile</a>
   </nav>
   <div class="intro wrap">
-    <h1>Plan mountain bike tours that fit your group</h1>
-    <p>Trails on a 3D map, riders with a level, and a day plan that suits them.</p>
+    <h1>Mountain biking that fits your level</h1>
+    <p>For riders everywhere: find where to ride next, know your level and share it with your guide. Guides plan the day around it.</p>
     <div class="actions">
-      <a class="button" href="trail-map/">Open the trail map</a>
-      <a class="button quiet" href="profile/">Create a rider profile</a>
+      <a class="button" href="profile/">Create your profile</a>
+      <a class="button quiet" href="#destinations">Find a destination</a>
     </div>
   </div>
 </header>
 
 <main>
+  <section class="band riders">
+    <div class="wrap">
+      <div>
+        <h2>For riders</h2>
+        <p>Create a profile, add your rides and see your level. Pick your guide or tour company from the list and share it with them. Your rides stay private.</p>
+      </div>
+      <a class="button" href="profile/">Create a rider profile</a>
+    </div>
+  </section>
+
   <section class="band guides">
     <div class="wrap">
       <h2>For guides</h2>
+      <p class="lead">Create a guide profile and riders can find you and share their level. Pick who is coming and plan a tour that suits the whole group.</p>
+      <a class="button" href="profile/?as=guide">Create a guide profile</a>
       <div class="tools">
         <a class="tool big" href="trail-map/">
           <div>
@@ -177,16 +190,6 @@
           </ul>
         </a>
       </div>
-    </div>
-  </section>
-
-  <section class="band riders">
-    <div class="wrap">
-      <div>
-        <h2>For riders</h2>
-        <p>Create a profile, add your rides and send your guide a link with your level. Your rides stay private.</p>
-      </div>
-      <a class="button" href="profile/">Create a rider profile</a>
     </div>
   </section>
 
@@ -280,7 +283,7 @@
     </div>
   </section>
 </main>
-<footer class="band"><div class="wrap">First version. Except for the rider profile, data is saved only in your browser.</div></footer>
+<footer class="band"><div class="wrap">First version. Except for profiles, data is saved only in your browser.</div></footer>
 <script src="config.js?v=4"></script>
 <script>
   document.title = SITE.name;

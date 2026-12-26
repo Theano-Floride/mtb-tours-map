@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rider profile</title>
+<title>My profile</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../theme.css?v=2">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body class="contours">
 <div class="site-bar"><nav class="site-nav" aria-label="Main">
@@ -20,16 +20,30 @@
 </nav></div>
 <main>
   <header>
+    <div id="roleTabs" class="tabs" role="group" aria-label="Profile" hidden>
+      <button id="showRider" class="ghost" type="button">Rider</button>
+      <button id="showGuide" class="ghost" type="button">Guide</button>
+    </div>
     <button id="signOut" class="ghost" type="button" hidden>Sign out</button>
   </header>
   <div id="message" class="message" role="status" hidden></div>
 
   <section id="auth" class="card narrow" hidden>
     <h1 id="authTitle"></h1>
-    <p class="muted">Upload your rides, see your level and send it to your guide.</p>
     <form id="authForm">
-      <label id="nameField">Name your guide will see
-        <input id="name" maxlength="60" autocomplete="name"></label>
+      <div id="newAccount">
+        <fieldset class="roles">
+          <legend>I am a</legend>
+          <label><input type="radio" name="role" value="rider" checked>
+            <span><b>Rider</b> See my level and share it with guides</span></label>
+          <label><input type="radio" name="role" value="guide">
+            <span><b>Guide or company</b> See my riders and plan tours for them</span></label>
+        </fieldset>
+        <label><span id="nameLabel"></span>
+          <input id="name" maxlength="60"></label>
+        <label id="areaField">Area where you guide
+          <input id="area" maxlength="80" placeholder="Finale Ligure, Italy"></label>
+      </div>
       <label>Email <input id="email" type="email" autocomplete="email" required></label>
       <label>Password (at least 8 characters)
         <input id="password" type="password" minlength="8" required></label>
@@ -48,12 +62,24 @@
     </form>
   </section>
 
-  <section id="nameSetup" class="card narrow" hidden>
-    <h1>What's your name?</h1>
-    <form id="nameForm">
-      <label>Name your guide will see
-        <input id="newName" maxlength="60" autocomplete="name" required></label>
-      <button>Continue</button>
+  <section id="setup" class="card narrow" hidden>
+    <h1>Set up your profile</h1>
+    <form id="setupForm">
+      <fieldset class="roles">
+        <legend>I am a</legend>
+        <label><input type="radio" name="setupRole" value="rider" checked>
+          <span><b>Rider</b> See my level and share it with guides</span></label>
+        <label><input type="radio" name="setupRole" value="guide">
+          <span><b>Guide or company</b> See my riders and plan tours for them</span></label>
+      </fieldset>
+      <label><span id="setupNameLabel"></span>
+        <input id="setupName" maxlength="60" required></label>
+      <label id="setupAreaField">Area where you guide
+        <input id="setupArea" maxlength="80" placeholder="Finale Ligure, Italy"></label>
+      <div class="actions">
+        <button>Continue</button>
+        <button id="setupCancel" class="ghost" type="button">Cancel</button>
+      </div>
     </form>
   </section>
 
@@ -70,8 +96,19 @@
     </section>
 
     <section class="card">
-      <h2>Link for your guide</h2>
-      <p class="muted">Anyone with the link sees your name, level and totals. They can't see your rides, locations or email.</p>
+      <h2>Share with a guide</h2>
+      <p class="muted">The guide sees your name, level and totals, and any changes to them, until you stop sharing. They can't see your rides, locations or email.</p>
+      <div id="guidePick" class="actions">
+        <select id="guideSelect" aria-label="Guide or company"></select>
+        <button id="guideShare" type="button">Share my profile</button>
+      </div>
+      <p id="noGuides" class="muted" hidden>No guides to choose from yet. You can send a link instead.</p>
+      <ul id="sharedWith" class="rides" aria-label="Guides who can see your profile"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Or send a link</h2>
+      <p class="muted">For a guide who isn't on the list. Anyone with the link sees your name, level and totals. They can't see your rides, locations or email.</p>
       <div id="shareOff"><button id="shareCreate" type="button">Create link</button></div>
       <div id="shareOn" hidden>
         <div class="actions">
@@ -90,9 +127,51 @@
       <ul id="rides" class="rides"></ul>
     </section>
 
+  </div>
+
+  <div id="guide" hidden>
+    <h1 id="guideName"></h1>
+    <p id="guideArea" class="muted"></p>
+    <section class="card">
+      <h2>My riders</h2>
+      <p id="noRiders" class="muted"></p>
+      <div id="riderTools">
+        <p class="muted">Tick the riders who are coming, then plan a tour that suits all of them.</p>
+        <ul id="riders" class="riders"></ul>
+      </div>
+    </section>
+
+    <section id="group" class="card" hidden aria-live="polite">
+      <h2 id="groupTitle"></h2>
+      <div id="groupLevel" class="stats"></div>
+      <ul id="groupNotes" class="notes"></ul>
+      <button id="planTour" type="button">Plan a tour for this group</button>
+    </section>
+
+    <section class="card">
+      <h2>How riders find you</h2>
+      <p class="muted">Every rider with an account sees this in the list of guides.</p>
+      <form id="guideForm">
+        <label>Guide or company name <input id="guideNameEdit" maxlength="60" required></label>
+        <label>Area where you guide <input id="guideAreaEdit" maxlength="80" required></label>
+        <button>Save</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="account" hidden>
+    <button id="addRole" class="link" type="button"></button>
+    <button id="deleteGuide" class="link" type="button">Delete guide profile</button>
     <button id="deleteAccount" class="link" type="button">Delete account</button>
+    <section id="deleteGuideConfirm" class="card" hidden>
+      <p>You will leave the list of guides and lose your list of riders. Your account and rider profile stay.</p>
+      <div class="actions">
+        <button id="deleteGuideYes" type="button">Yes, delete guide profile</button>
+        <button id="deleteGuideNo" class="ghost" type="button">Cancel</button>
+      </div>
+    </section>
     <section id="deleteConfirm" class="card" hidden>
-      <p>Your profile, rides and files will be permanently deleted. This can't be undone.</p>
+      <p>Your account, with every profile, ride and file in it, will be permanently deleted. This can't be undone.</p>
       <div class="actions">
         <button id="deleteYes" type="button">Yes, delete everything</button>
         <button id="deleteNo" class="ghost" type="button">Cancel</button>
@@ -103,7 +182,8 @@
 <script src="../config.js?v=4"></script>
 <script src="../lib/supabase.js?v=4"></script>
 <script src="../rider-level/engine.js?v=4"></script>
-<script src="level-card.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="level-card.js?v=5"></script>
+<script src="guide.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
