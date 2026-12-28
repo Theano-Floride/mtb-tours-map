@@ -86,12 +86,13 @@ dialog label{display:grid;gap:4px;font-size:14px}
 #find ul{position:absolute;left:0;top:42px;width:min(320px,80vw);margin:0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:8px}
 #find li button{width:100%;min-height:44px;border:0;background:none;text-align:left}#find li button:hover{background:var(--panel)}
 #planBar{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);display:none;align-items:center;gap:6px;padding:6px 14px 6px 6px;border-radius:12px;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);z-index:2;white-space:nowrap}
-.planning #planBar{display:flex}.planning #toast{bottom:104px}#planBar.working span{opacity:.5}
+.planning :not(.card-open)>#planBar{display:flex}.planning #toast{bottom:104px}#planBar.working span{opacity:.5}
 button:disabled{opacity:.45;cursor:default}button:disabled:hover{border-color:var(--line)}
 button.wp{min-height:0}.wp{width:28px;height:28px;padding:0;border-radius:50%;border:2.5px solid #fff;background:#24583c;color:#fff;font:600 13px/1 Barlow,sans-serif;cursor:grab}
 .wp.start{background:#2e9e4f}.wp.finish{background:#d7263d}.wp.ghost{background:var(--accent)}
 .wp-popup .maplibregl-popup-content{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}.wp-popup .maplibregl-popup-tip{border-top-color:var(--bg);border-bottom-color:var(--bg)}
-.wp-menu{display:grid;gap:6px}
+.wp-menu{display:grid;gap:6px;min-width:190px;max-width:260px}.wp-menu strong{font:700 20px/1.1 "Barlow Condensed",sans-serif}.wp-menu p{margin:0 0 4px;color:var(--mute);font-size:13px}.wp-menu p i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.stops{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.stops button{min-height:36px;font-size:14px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stops b{color:var(--accent);margin-right:6px}
 .opt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-right:14px}.opt>span{font-size:13px;color:var(--mute)}
 .opt button{font-size:14px;min-height:36px}.opt button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
 #rName{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700;flex:1 1 240px}
@@ -149,7 +150,8 @@ button.wp{min-height:0}.wp{width:28px;height:28px;padding:0;border-radius:50%;bo
   <div id="mapwrap">
     <div id="map"></div>
     <div class="maptools">
-      <button type="button" id="bSat" aria-pressed="true">Satellite</button>
+      <button type="button" id="bMap" aria-pressed="true">Map</button>
+      <button type="button" id="bSat" aria-pressed="false">Satellite</button>
       <button type="button" id="bTopo" aria-pressed="false">Topo</button>
       <button type="button" id="bAll">Show all trails</button>
       <button type="button" id="bPlan" aria-pressed="false">Draw a route</button>
@@ -192,7 +194,10 @@ button.wp{min-height:0}.wp{width:28px;height:28px;padding:0;border-radius:50%;bo
 <script src="../lib/supabase.js?v=4"></script>
 <script src="../guide-trails.js?v=1"></script>
 <script src="samples/samples.js"></script>
-<script src="route-planner.js?v=1"></script>
-<script src="app.js?v=7"></script>
+<script src="lib/maplibre-contour.min.js"></script>
+<script src="poi-icons.js?v=1"></script>
+<script src="map-style.js?v=1"></script>
+<script src="route-planner.js?v=2"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

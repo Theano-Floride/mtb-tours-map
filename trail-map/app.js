@@ -33,7 +33,7 @@ const localTrails = () => store.get(KEY, []).map((t) => ({
   // Trails from before the app worked out levels.
   level: t.level || TrailStats.suggestLevel(t.stats, t.type), level_by_guide: t.level_by_guide ?? !!t.level,
 }));
-const settings = Object.assign({ exag: 1.4, threshold: 3, smoothWindow: 40, base: 'sat' }, store.get(SKEY, {}));
+const settings = Object.assign({ exag: 1.4, threshold: 3, smoothWindow: 40, view: 'outdoor' }, store.get(SKEY, {}));
 let selId = null, profileHover = null;
 const saveLocal = () => { if (!account) store.set(KEY, trails); };
 const sel = () => trails.find((t) => t.id === selId);
@@ -94,24 +94,29 @@ function toast(msg, ms = 5000) {
 }
 
 // ---- map -------------------------------------------------------------------------
+const outdoor = outdoorStyle(TERRARIUM);
 const map = new maplibregl.Map({
   container: 'map',
   style: {
     version: 8,
+    glyphs: outdoor.glyphs,
     sources: {
+      ...outdoor.sources,
       sat: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
       topo: { type: 'raster', tiles: ['a', 'b', 'c'].map((s) => `https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`), tileSize: 256, maxzoom: 17, attribution: '© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)' },
       dem: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: 'Elevation: Terrain Tiles on AWS (Mapzen)' },
       hs: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 13 },
     },
     layers: [
-      { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: settings.base === 'sat' ? 'visible' : 'none' } },
-      { id: 'topo', type: 'raster', source: 'topo', layout: { visibility: settings.base === 'topo' ? 'visible' : 'none' } },
-      { id: 'hs', type: 'hillshade', source: 'hs', paint: { 'hillshade-exaggeration': 0.2 } },
+      ...outdoor.under,
+      { id: 'sat', type: 'raster', source: 'sat' },
+      { id: 'topo', type: 'raster', source: 'topo' },
+      outdoor.hills, ...outdoor.over, ...outdoor.names,
     ],
   },
   center: [8.31, 44.2], zoom: 12, pitch: 60, bearing: -20, maxPitch: 85,
 });
+drawSigns(map);
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 map.addControl(new maplibregl.TerrainControl({ source: 'dem', exaggeration: settings.exag }), 'top-right');
 map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'top-right');
@@ -126,16 +131,17 @@ map.once('style.load', () => {
   map.addSource('selslope', { type: 'geojson', data: emptyFC });
   map.addSource('ends', { type: 'geojson', data: emptyFC });
   map.addSource('cursor', { type: 'geojson', data: emptyFC });
-  map.addLayer({ id: 'trails-case', type: 'line', source: 'trails', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['case', ['get', 'dark'], '#ffffff', '#111111'], 'line-width': 6, 'line-opacity': 0.75 } });
-  map.addLayer({ id: 'trails-line', type: 'line', source: 'trails', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 } });
-  map.addLayer({ id: 'sel-case', type: 'line', source: 'selslope', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 10 } });
-  map.addLayer({ id: 'sel-line', type: 'line', source: 'selslope', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 6 } });
-  map.addLayer({ id: 'trails-hit', type: 'line', source: 'trails', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 } });
+  map.addLayer({ id: 'trails-case', type: 'line', source: 'trails', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['case', ['get', 'dark'], '#ffffff', '#111111'], 'line-width': 6, 'line-opacity': 0.75 } }, FIRST_NAME);
+  map.addLayer({ id: 'trails-line', type: 'line', source: 'trails', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 } }, FIRST_NAME);
+  map.addLayer({ id: 'sel-case', type: 'line', source: 'selslope', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 10 } }, FIRST_NAME);
+  map.addLayer({ id: 'sel-line', type: 'line', source: 'selslope', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 6 } }, FIRST_NAME);
+  map.addLayer({ id: 'trails-hit', type: 'line', source: 'trails', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 } }, FIRST_NAME);
   map.addLayer({ id: 'ends', type: 'circle', source: 'ends', paint: { 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
   map.addLayer({ id: 'cursor', type: 'circle', source: 'cursor', paint: { 'circle-radius': 8, 'circle-color': '#d3e67c', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
-  map.on('click', 'trails-hit', (e) => { if (!planner.on) select(e.features[0].properties.id, false); });
+  map.on('click', 'trails-hit', (e) => { if (!planner.on && !planner.placeAt(e.point)) select(e.features[0].properties.id, false); });
   map.on('mouseenter', 'trails-hit', () => { if (!planner.on) map.getCanvas().style.cursor = 'pointer'; });
   map.on('mouseleave', 'trails-hit', () => { if (!planner.on) map.getCanvas().style.cursor = ''; });
+  setView(settings.view);
   refreshMap();
   if (trails.length) fitAll(false);
 });
@@ -475,21 +481,23 @@ $('#file').onchange = (e) => { handleFiles(e.target.files); e.target.value = '';
 ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === 'drop' || !e.relatedTarget) drop.classList.remove('over'); }));
 document.addEventListener('drop', (e) => handleFiles(e.dataTransfer.files));
 
-function setBase(b) {
-  settings.base = b; store.set(SKEY, settings);
-  map.setLayoutProperty('sat', 'visibility', b === 'sat' ? 'visible' : 'none');
-  map.setLayoutProperty('topo', 'visibility', b === 'topo' ? 'visible' : 'none');
-  $('#bSat').setAttribute('aria-pressed', b === 'sat'); $('#bTopo').setAttribute('aria-pressed', b === 'topo');
+// The map underneath: our own outdoor map, satellite pictures or OpenTopoMap. OpenTopoMap has its own names.
+const VIEWS = { outdoor: '#bMap', sat: '#bSat', topo: '#bTopo' };
+function setView(view) {
+  settings.view = view; store.set(SKEY, settings);
+  const show = (ids, on) => ids.forEach((id) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
+  show(MAP_LAYERS, view === 'outdoor'); show(['sat'], view === 'sat'); show(['topo'], view === 'topo'); show(NAME_LAYERS, view !== 'topo');
+  map.setPaintProperty('hs', 'hillshade-exaggeration', view === 'outdoor' ? 0.3 : 0.2);
+  for (const [v, id] of Object.entries(VIEWS)) $(id).setAttribute('aria-pressed', v === view);
+  planner.viewChanged();
 }
-$('#bSat').onclick = () => setBase('sat');
-$('#bTopo').onclick = () => setBase('topo');
-$('#bSat').setAttribute('aria-pressed', settings.base === 'sat'); $('#bTopo').setAttribute('aria-pressed', settings.base === 'topo');
+for (const [v, id] of Object.entries(VIEWS)) $(id).onclick = () => setView(v);
 $('#bAll').onclick = () => fitAll(true);
 
 // ---- drawing new routes ----------------------------------------------------------
 const planner = createRoutePlanner({
   map, dem, calcOpts, toast, esc, km, m0, fig, legend: slopeLegend, wireProfile, drawProfile,
-  ownTrails: () => trails,
+  ownTrails: () => trails, view: () => settings.view,
   changed: () => { profileHover = null; render(); $('#bPlan').setAttribute('aria-pressed', planner.on); if (!planner.on) map.setTerrain({ source: 'dem', exaggeration: settings.exag }); },
   async save({ name, coords }) {
     if (placeDlg.open || busy) { toast('Finish adding the last trails first.'); return; }
