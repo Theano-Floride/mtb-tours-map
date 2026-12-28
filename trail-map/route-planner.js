@@ -1,10 +1,8 @@
 'use strict';
 /* Draws new routes on the trail map: click to add points, and the line follows paths and roads
    (router.js). The map page passes in what they share; see the end of app.js for the call. */
-function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legend, wireProfile, drawProfile, ownTrails, save, changed }) {
+function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legend, wireProfile, drawProfile, ownTrails, view, save, changed }) {
   const $ = (s) => document.querySelector(s);
-  const TILES = 'https://tiles.openfreemap.org/planet';
-  const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
   const DRAFT = 'mtb-route-draft.v1';
   const STYLES = [['trails', 'Trails'], ['tracks', 'Dirt roads'], ['roads', 'Paved roads']];
   const WAY_COLORS = { 'My trails': '#d3e67c', Trail: '#4cc47c', 'Dirt road': '#d9a35b', 'Cycle path': '#5fa3f7', Footpath: '#c792e8', Road: '#adc2b0', 'Straight line': '#f2606c' };
@@ -20,7 +18,7 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
     return r;
   }
   async function readTile(z, x, y) {
-    template ??= get(TILES).then((r) => r.json()).then((j) => j.tiles[0]);
+    template ??= get(OSM_TILES).then((r) => r.json()).then((j) => j.tiles[0]);
     const url = await template.catch((e) => { template = null; throw e; });
     const r = await get(url.replace('{z}', z).replace('{x}', x).replace('{y}', y));
     return r ? TrailRouter.decodeWays(VT, await r.arrayBuffer()) : [];
@@ -28,7 +26,7 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
   const router = new TrailRouter.Router(readTile);
 
   // ---- the route -----------------------------------------------------------------------
-  // A point is { at: [lng, lat], straight, line }. `straight`: ride to it in a straight line.
+  // A point is { at: [lng, lat], name, straight, line }. `name`: the place it was picked at. `straight`: ride to it in a straight line.
   // `line`: ride to it along this exact line (a saved trail that is being changed).
   let points = [], style = 'trails', name = '';
   let past = [], future = [];
@@ -37,6 +35,15 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
   let cache = new Map(), ownKey = '';
   const markers = [];
   const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 18, className: 'wp-popup' });
+  // The bar with Undo gives way to an open card, and the map moves when the card doesn't fit.
+  popup.on('close', () => $('#mapwrap').classList.remove('card-open'));
+  function openCard(at, box) {
+    popup.setLngLat(at).setDOMContent(box).addTo(map);
+    $('#mapwrap').classList.add('card-open');
+    const c = popup.getElement().getBoundingClientRect(), m = $('#map').getBoundingClientRect(), top = $('.maptools').getBoundingClientRect().bottom + 8;
+    const x = Math.min(0, c.left - m.left - 8) || Math.max(0, c.right - m.right + 8), y = Math.min(0, c.top - top) || Math.max(0, c.bottom - m.bottom + 8);
+    if (x || y) map.panBy([x, y], { duration: 300 });
+  }
 
   const round = (c) => [+c[0].toFixed(6), +c[1].toFixed(6)];
   const same = (a, b) => a[0] === b[0] && a[1] === b[1];
@@ -59,7 +66,12 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
   const undo = () => step(past, future), redo = () => step(future, past);
 
   // A new point goes onto the closest path, when there is one about where the rider clicked.
-  async function placed(at) {
+  // A named place stays where it is unless a path passes right by it.
+  async function placed(at, name) {
+    if (name) {
+      const spot = follow && await router.snap(at, 40).catch(() => null);
+      return { at: round(spot ? spot.lngLat : at), name, ...(follow ? {} : { straight: true }) };
+    }
     if (!follow) return { at: round(at), straight: true };
     const metresPerPixel = (40075016.7 * Math.cos((at[1] * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
     try {
@@ -72,10 +84,10 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
   let queue = Promise.resolve();
   const inTurn = (work) => (queue = queue.then(work).catch((e) => toast('Could not change the route: ' + e.message)));
   // The leg after a moved or new point no longer follows a fixed line.
-  const loose = (p) => (p?.line ? { at: p.at } : p);
-  const add = (at) => inTurn(async () => {
+  const loose = (p) => (p?.line ? { at: p.at, name: p.name } : p);
+  const add = (at, name) => inTurn(async () => {
     setWorking(true);
-    change([...points, await placed(at)]);
+    change([...points, await placed(at, name)]);
   });
   const move = (p, at) => inTurn(async () => {
     setWorking(true);
@@ -83,11 +95,11 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
     if (i < 0) return update();
     change(points.map((q, k) => (k === i ? { at: spot.at, straight: p.straight } : k === i + 1 ? loose(q) : q)));
   });
-  const insert = (p, at) => inTurn(async () => { // before point p
+  const insert = (p, at, name) => inTurn(async () => { // before point p
     setWorking(true);
-    const spot = await placed(at), i = points.indexOf(p);
+    const spot = await placed(at, name), i = points.indexOf(p);
     if (i < 0) return update();
-    change([...points.slice(0, i), { at: spot.at, straight: p.straight }, loose(p), ...points.slice(i + 1)]);
+    change([...points.slice(0, i), { at: spot.at, name, straight: p.straight }, loose(p), ...points.slice(i + 1)]);
   });
   const remove = (p) => {
     const i = points.indexOf(p);
@@ -95,7 +107,7 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
   };
   const reversed = () => points.map((_, k) => {
     const i = points.length - 1 - k, after = points[i + 1]; // the leg to `after` is now ridden to point i
-    return { at: points[i].at, ...(after?.straight ? { straight: true } : {}), ...(after?.line ? { line: after.line.slice().reverse() } : {}) };
+    return { at: points[i].at, name: points[i].name, ...(after?.straight ? { straight: true } : {}), ...(after?.line ? { line: after.line.slice().reverse() } : {}) };
   });
 
   const STRAIGHT = (a, b, problem) => ({ coords: [a, b], parts: [{ way: null, metres: TrailStats.dist(a, b) }], problem });
@@ -138,11 +150,10 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
   }
 
   // ---- on the map ----------------------------------------------------------------------
-  const LAYERS = ['osm-case', 'osm-track', 'osm-path', 'osm-name', 'plan-case', 'plan-line', 'plan-straight', 'plan-hit'];
+  const WAYS = ['osm-case', 'osm-track', 'osm-path']; // over pictures, where our own map doesn't show them
+  const LAYERS = ['plan-case', 'plan-line', 'plan-straight', 'plan-hit'];
   function prepareMap() {
-    if (map.getSource('osm')) return;
-    map.setGlyphs(GLYPHS);
-    map.addSource('osm', { type: 'vector', url: TILES, attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+    if (map.getSource('plan')) return;
     map.addSource('plan', { type: 'geojson', data: EMPTY });
     const line = (id, source, filter, paint, more = {}) => map.addLayer({ id, type: 'line', source, filter, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint, ...more }, 'trails-case');
     const ways = { 'source-layer': 'transportation', minzoom: 12 };
@@ -151,19 +162,17 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
     line('osm-case', 'osm', ['any', path, track], { 'line-color': '#07120c', 'line-width': 4, 'line-opacity': 0.55 }, ways);
     line('osm-track', 'osm', track, { 'line-color': WAY_COLORS['Dirt road'], 'line-width': 2 }, ways);
     line('osm-path', 'osm', path, { 'line-color': WAY_COLORS.Trail, 'line-width': 2 }, ways);
-    map.addLayer({
-      id: 'osm-name', type: 'symbol', source: 'osm', 'source-layer': 'transportation_name', minzoom: 13,
-      filter: ['in', ['get', 'class'], ['literal', ['path', 'track']]],
-      layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 13 },
-      paint: { 'text-color': '#ecf1e4', 'text-halo-color': '#07120c', 'text-halo-width': 1.6 },
-    });
     // Above the saved trails, which stay visible under the route.
-    const top = (id, filter, paint) => map.addLayer({ id, type: 'line', source: 'plan', filter, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint });
+    const top = (id, filter, paint) => map.addLayer({ id, type: 'line', source: 'plan', filter, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint }, FIRST_NAME);
     top('plan-case', ['has', 'leg'], { 'line-color': '#07120c', 'line-width': 9 });
     top('plan-line', ['!', ['get', 'straight']], { 'line-color': '#d3e67c', 'line-width': 5 });
     top('plan-straight', ['get', 'straight'], { 'line-color': '#d3e67c', 'line-width': 4, 'line-dasharray': [1, 2] });
     top('plan-hit', ['has', 'leg'], { 'line-color': '#000', 'line-opacity': 0, 'line-width': 22 });
-    map.moveLayer('cursor');
+  }
+  function viewChanged() {
+    if (!map.getSource('plan')) return;
+    LAYERS.forEach((l) => map.setLayoutProperty(l, 'visibility', on ? 'visible' : 'none'));
+    WAYS.forEach((l) => map.setLayoutProperty(l, 'visibility', on && view() !== 'outdoor' ? 'visible' : 'none'));
   }
   function drawLine() {
     map.getSource('plan')?.setData({
@@ -195,24 +204,67 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
     const i = points.indexOf(p), box = document.createElement('div');
     box.className = 'wp-menu';
     const button = (text, act) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text }); b.onclick = () => { popup.remove(); act(); }; box.append(b); };
-    box.append(Object.assign(document.createElement('strong'), { textContent: title(i) }));
-    if (i < points.length - 1 && points.length > 1) button('Finish the route here', () => change([...points, { at: p.at }]));
-    if (i > 0) button(p.straight ? 'Follow paths to this point' : 'Straight line to this point', () => change(points.map((q) => (q === p ? { at: p.at, straight: !p.straight } : q))));
+    box.append(Object.assign(document.createElement('strong'), { textContent: p.name || title(i) }));
+    if (i < points.length - 1 && points.length > 1) button('Finish the route here', () => change([...points, { at: p.at, name: p.name }]));
+    if (i > 0) button(p.straight ? 'Follow paths to this point' : 'Straight line to this point', () => change(points.map((q) => (q === p ? { at: p.at, name: p.name, straight: !p.straight } : q))));
     button('Remove', () => remove(p));
-    popup.setLngLat(p.at).setDOMContent(box).addTo(map);
+    openCard(p.at, box);
   }
 
   const onRoute = (point) => (map.getLayer('plan-hit') ? map.queryRenderedFeatures(point, { layers: ['plan-hit'] })[0] : null);
+  // The place under a click, with some room around it for fingers.
+  function placeAt({ x, y }) {
+    const r = matchMedia('(pointer: coarse)').matches ? 12 : 4;
+    const f = map.getLayer(PLACE_LAYERS[0]) && map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: PLACE_LAYERS })[0];
+    const kind = f && placeOf(f);
+    return kind ? { at: f.geometry.coordinates.slice(0, 2), name: placeName(f.properties), kind: kind.name, color: kind.color, ele: f.properties.ele } : null;
+  }
+  // What a click on open ground shows: the way that passes there, if any.
+  function groundAt({ x, y }, at) {
+    const f = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: MAP_LAYERS.filter((l) => /^map-(path|track|cycleway|foot|small|main|big)$/.test(l)) })[0];
+    const way = f && TrailRouter.describe(f.properties);
+    const name = way && map.queryRenderedFeatures([[x - 30, y - 30], [x + 30, y + 30]], { layers: ['name-path', 'name-road'] }).find((n) => n.properties.class === f.properties.class);
+    return { at, name: '', title: name ? placeName(name.properties) || name.properties.ref : way ? TrailRouter.label(way) : 'This spot', kind: way ? [TrailRouter.label(way), way.mtb != null && `S${way.mtb}`, way.paved != null && (way.paved ? 'paved' : 'unpaved')].filter(Boolean).join(', ') : '' };
+  }
+  // A card for a place or a spot, with what the rider can do there.
+  function card(place) {
+    const box = document.createElement('div'), about = document.createElement('p');
+    box.className = 'wp-menu';
+    box.append(Object.assign(document.createElement('strong'), { textContent: place.name || place.title || place.kind }), about);
+    const tell = (ele) => {
+      about.textContent = [place.kind !== (place.name || place.title || place.kind) && place.kind, Number.isFinite(ele) && `${m0(ele)} m high`].filter(Boolean).join(' · ');
+      if (place.color) about.prepend(Object.assign(document.createElement('i'), { style: `background:${place.color}` }));
+    };
+    tell(place.ele);
+    if (!Number.isFinite(place.ele)) {
+      const spot = { lon: place.at[0], lat: place.at[1] };
+      dem.prepare([spot]).then(() => tell(dem.sample(spot.lon, spot.lat)), () => {});
+    }
+    const label = place.name || (place.color ? place.kind : '');
+    const button = (text, act, main) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text, className: main ? 'primary' : '' }); b.onclick = () => { popup.remove(); act(); }; box.append(b); };
+    if (points.length) button(on ? 'Ride to here' : 'Add to my route', () => { open(); add(place.at, label); }, true);
+    if (on && points.length > 1) button('Pass through here', () => insert(points[nearestLeg(place.at) + 1], place.at, label));
+    if (!on || !points.length) button(on ? 'Start here' : 'Start a new route here', () => { if (points.length) { past.push({ points, style }); future = []; points = []; name = ''; } open(); add(place.at, label); }, !points.length);
+    openCard(place.at, box);
+  }
+  function nearestLeg(at) {
+    const away = legs.map((l) => Math.min(...l.coords.map((c) => TrailStats.dist(at, c))));
+    return away.indexOf(Math.min(...away));
+  }
   map.on('click', (e) => {
-    if (!on || e.originalEvent.target.closest('.wp, .maplibregl-popup')) return;
-    if (popup.isOpen()) { popup.remove(); return; }
+    if (e.originalEvent.target.closest('.wp, .maplibregl-popup')) return;
+    const wasOpen = popup.isOpen(), place = placeAt(e.point), at = e.lngLat.toArray();
+    popup.remove();
+    if (place) { card(place); return; }
+    if (wasOpen) return;
+    if (!on) { if (!map.queryRenderedFeatures(e.point, { layers: ['trails-hit'] }).length) card(groundAt(e.point, at)); return; }
     const hit = !working && onRoute(e.point);
-    if (hit) insert(points[hit.properties.leg + 1], e.lngLat.toArray()); else add(e.lngLat.toArray());
+    if (hit) insert(points[hit.properties.leg + 1], at); else add(at);
   });
   // Pulling the line somewhere else adds a point there.
   map.on('mousedown', (e) => {
     if (!on || working || e.originalEvent.button || e.originalEvent.target.closest('.wp, .maplibregl-popup')) return;
-    const hit = onRoute(e.point);
+    const hit = !placeAt(e.point) && onRoute(e.point);
     if (!hit) return;
     e.preventDefault();
     const target = points[hit.properties.leg + 1], from = e.point;
@@ -232,7 +284,15 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
     map.on('mousemove', follows);
     window.addEventListener('mouseup', drop, { once: true });
   });
-  map.on('mousemove', (e) => { if (on && !e.originalEvent.buttons) map.getCanvas().style.cursor = onRoute(e.point) ? 'grab' : 'crosshair'; });
+  let overPlace = false;
+  map.on('mousemove', (e) => {
+    if (e.originalEvent.buttons) return;
+    const was = overPlace;
+    overPlace = !!placeAt(e.point);
+    if (overPlace) map.getCanvas().style.cursor = 'pointer';
+    else if (on) map.getCanvas().style.cursor = onRoute(e.point) ? 'grab' : 'crosshair';
+    else if (was) map.getCanvas().style.cursor = '';
+  });
   document.addEventListener('keydown', (e) => {
     if (!on || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || e.target.closest('input, textarea, dialog')) return;
     e.preventDefault();
@@ -264,6 +324,7 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
       <button type="button" id="rBack">Back to start</button><button type="button" id="rReverse">Reverse direction</button><button type="button" id="rClear">Clear</button>
       <span class="note" id="rState" role="status" style="margin:0"></span>
     </div>
+    <div class="stops" id="rStops" role="group" aria-label="Points of the route"></div>
     <div id="rBody"></div>`;
     $('#rName').oninput = (e) => { name = e.target.value; store(); };
     $('#rSave').onclick = () => {
@@ -273,7 +334,7 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
     };
     $('#rGpx').onclick = () => { if (working || !stats) toast(working ? 'Wait until the route is ready.' : 'Add at least two points on the map first.'); else gpx(); };
     $('#rClose').onclick = close;
-    $('#rBack').onclick = () => change([...points, { at: points[0].at }]);
+    $('#rBack').onclick = () => change([...points, { at: points[0].at, name: points[0].name }]);
     $('#rReverse').onclick = () => change(reversed());
     $('#rClear').onclick = () => change([]);
     $('#sheet').querySelectorAll('[data-style]').forEach((b) => (b.onclick = () => { if (b.dataset.style !== style) change(points, b.dataset.style); }));
@@ -293,8 +354,10 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
     $('#planSum').textContent = stats ? `${km(stats.distance)} km · ↑ ${m0(stats.ascent)} m · ↓ ${m0(stats.descent)} m` : points.length ? 'Add the next point' : 'Set the start on the map';
     const body = $('#rBody');
     if (!on || !body) return;
+    $('#rStops').innerHTML = points.map((p, i) => `<button type="button" data-i="${i}"><b>${i === 0 ? 'A' : i === points.length - 1 ? 'B' : i}</b>${esc(p.name || title(i))}</button>`).join('');
+    $('#rStops').querySelectorAll('button').forEach((b) => (b.onclick = () => { const p = points[b.dataset.i]; map.jumpTo({ center: p.at }); options(p); }));
     if (!stats) {
-      body.innerHTML = `<p class="note">${problem ? `The elevation could not be worked out: ${esc(problem)}. <button type="button" class="link" id="rRetry">Try again</button>` : `Click the map to add points. The line follows trails and roads between them. Zoom in to see the trails (green) and dirt roads (brown).`}</p>`;
+      body.innerHTML = `<p class="note">${problem ? `The elevation could not be worked out: ${esc(problem)}. <button type="button" class="link" id="rRetry">Try again</button>` : `Click the map or a place on it to add points. The line follows trails and roads between them. Trails are dashed: blue for S0 and S1, red for S2 and harder, orange when the grade is not known. Dirt roads are brown.`}</p>`;
       if ($('#rRetry')) $('#rRetry').onclick = update;
       drawProfile();
       return;
@@ -349,7 +412,7 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
     const trails = ownTrails(), key = trails.map((t) => t.id + t.coords.length + t.coords[0]).join();
     if (key !== ownKey) { ownKey = key; router.setOwnTrails(trails.map((t) => t.coords)); cache = new Map(); }
     prepareMap();
-    LAYERS.forEach((l) => map.setLayoutProperty(l, 'visibility', 'visible'));
+    viewChanged();
     document.body.classList.add('planning');
     map.getCanvas().style.cursor = 'crosshair';
     changed();
@@ -368,11 +431,12 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
     if (!on) return;
     on = false; run++;
     popup.remove(); drawMarkers();
-    LAYERS.forEach((l) => map.setLayoutProperty(l, 'visibility', 'none'));
+    viewChanged();
     document.body.classList.remove('planning');
     map.getCanvas().style.cursor = '';
-    map.easeTo({ pitch: 55, duration: 600 });
     changed();
+    // Tilts once the mountains are back, so the view doesn't end up inside one.
+    map.once('idle', () => { if (!on && map.getPitch() < 5) map.easeTo({ pitch: 55, duration: 600 }); });
   }
   function clear() { points = []; past = []; future = []; name = ''; legs = []; coords = []; stats = null; store(); drawLine(); }
   // Starts from a saved trail: up to 12 pieces that keep their exact line until a point next to them moves.
@@ -398,7 +462,7 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
   $('#rUndo').onclick = undo;
   $('#rRedo').onclick = redo;
 
-  return { open, close, clear, load, render, get on() { return on; }, get stats() { return stats; } };
+  return { open, close, clear, load, render, placeAt, viewChanged, get on() { return on; }, get stats() { return stats; } };
 }
 
 // Finds places by name with Nominatim, OpenStreetMap's search. Its rules: at most one request a second,
