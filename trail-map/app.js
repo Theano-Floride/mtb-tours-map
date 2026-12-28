@@ -490,7 +490,7 @@ $('#bAll').onclick = () => fitAll(true);
 const planner = createRoutePlanner({
   map, dem, calcOpts, toast, esc, km, m0, fig, legend: slopeLegend, wireProfile, drawProfile,
   ownTrails: () => trails,
-  changed: () => { profileHover = null; render(); $('#bPlan').setAttribute('aria-pressed', planner.on); },
+  changed: () => { profileHover = null; render(); $('#bPlan').setAttribute('aria-pressed', planner.on); if (!planner.on) map.setTerrain({ source: 'dem', exaggeration: settings.exag }); },
   async save({ name, coords }) {
     if (placeDlg.open || busy) { toast('Finish adding the last trails first.'); return; }
     busy = true;

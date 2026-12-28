@@ -355,11 +355,14 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
     changed();
     if (matchMedia('(max-width: 820px)').matches) $('#mapwrap').scrollIntoView({ behavior: 'smooth' });
     $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); // makes room; the (i) button opens it again
-    // From above, points land where you click.
-    const box = points.reduce((b, p) => b.extend(p.at), new maplibregl.LngLatBounds());
-    if (points.length) map.fitBounds(box, { padding: 80, pitch: 0, bearing: 0, duration: 800, maxZoom: 15 });
-    else map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
-    update();
+    // Flat and from above, points land where you click. The mountain button brings the 3D back.
+    map.setTerrain(null);
+    if (!points.length) { map.easeTo({ pitch: 0, bearing: 0, duration: 600 }); update(); return; }
+    const shown = points, box = points.reduce((b, p) => b.extend(p.at), new maplibregl.LngLatBounds());
+    const fit = () => map.resize().fitBounds(box, { padding: { top: 110, bottom: 110, left: 50, right: 60 }, pitch: 0, bearing: 0, duration: 800, maxZoom: 15 });
+    fit();
+    // The numbers make the panel taller and the map smaller, so it is fitted again once they are there.
+    update().then(() => { if (on && points === shown) fit(); });
   }
   function close() {
     if (!on) return;
@@ -368,6 +371,7 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
     LAYERS.forEach((l) => map.setLayoutProperty(l, 'visibility', 'none'));
     document.body.classList.remove('planning');
     map.getCanvas().style.cursor = '';
+    map.easeTo({ pitch: 55, duration: 600 });
     changed();
   }
   function clear() { points = []; past = []; future = []; name = ''; legs = []; coords = []; stats = null; store(); drawLine(); }
