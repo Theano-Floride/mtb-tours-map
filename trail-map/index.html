@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trail map for guides</title>
-<meta name="description" content="3D terrain map for mountain bike guides: upload trail shapefiles, GPX or KML, see distance, climbing, descent and slope profile, and set a level per trail.">
+<meta name="description" content="3D terrain map for mountain bike guides: draw new routes that follow trails and roads, upload trail shapefiles, GPX or KML, see distance, climbing, descent and slope profile, and set a level per trail.">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -47,7 +47,8 @@ button.link{min-height:0;padding:0;border:0;background:none;color:var(--accent);
 main{display:grid;grid-template-rows:minmax(320px,1fr) auto;overflow:hidden}
 #mapwrap{position:relative}
 #map{position:absolute;inset:0}
-.maptools{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+.maptools{position:absolute;left:10px;right:56px;top:10px;pointer-events:none;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+.maptools>*{pointer-events:auto}
 .maptools button{background:color-mix(in srgb,var(--bg) 92%,transparent);font-size:13px;min-height:36px}
 .maptools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:min(560px,90%);z-index:3;display:none;white-space:pre-line}
@@ -81,6 +82,21 @@ textarea{width:100%;min-height:72px;resize:vertical}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);max-width:min(460px,92vw)}
 dialog form{display:grid;gap:12px}
 dialog label{display:grid;gap:4px;font-size:14px}
+#find{position:relative}#find input{min-height:36px;width:170px;background:color-mix(in srgb,var(--bg) 92%,transparent)}
+#find ul{position:absolute;left:0;top:42px;width:min(320px,80vw);margin:0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+#find li button{width:100%;min-height:44px;border:0;background:none;text-align:left}#find li button:hover{background:var(--panel)}
+#planBar{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);display:none;align-items:center;gap:6px;padding:6px 14px 6px 6px;border-radius:12px;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);z-index:2;white-space:nowrap}
+.planning #planBar{display:flex}.planning #toast{bottom:104px}#planBar.working span{opacity:.5}
+button:disabled{opacity:.45;cursor:default}button:disabled:hover{border-color:var(--line)}
+button.wp{min-height:0}.wp{width:28px;height:28px;padding:0;border-radius:50%;border:2.5px solid #fff;background:#24583c;color:#fff;font:600 13px/1 Barlow,sans-serif;cursor:grab}
+.wp.start{background:#2e9e4f}.wp.finish{background:#d7263d}.wp.ghost{background:var(--accent)}
+.wp-popup .maplibregl-popup-content{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}.wp-popup .maplibregl-popup-tip{border-top-color:var(--bg);border-bottom-color:var(--bg)}
+.wp-menu{display:grid;gap:6px}
+.opt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-right:14px}.opt>span{font-size:13px;color:var(--mute)}
+.opt button{font-size:14px;min-height:36px}.opt button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+#rName{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700;flex:1 1 240px}
+.warn{color:var(--accent)}
+.ways{display:flex;gap:2px;height:14px}.ways i{border-radius:3px;min-width:3px}
 @media(max-width:820px){
  body{display:block;overflow:auto;height:auto}
  html{height:auto}
@@ -89,6 +105,7 @@ dialog label{display:grid;gap:4px;font-size:14px}
  aside{border-right:0;border-top:1px solid var(--line)}
  #list{max-height:none}
  .cols{grid-template-columns:minmax(0,1fr)}
+ #planBar{bottom:44px}.planning #toast{bottom:110px}
  #sheet{max-height:none}
 }
 .home{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0 0;color:var(--mute);text-decoration:none;font-weight:500}
@@ -104,7 +121,7 @@ dialog label{display:grid;gap:4px;font-size:14px}
     <div>
       <a class="home" href="../">←&nbsp;<span data-site-name>MTB Tours Map</span></a>
       <h1>Trail map</h1>
-      <p class="sub">Upload trails and get their numbers and level.</p>
+      <p class="sub">Upload trails or draw new routes, and get their numbers and level.</p>
     </div>
     <div id="drop" tabindex="0" role="button" aria-label="Upload trail files">
       <strong>Drop trail files here</strong>
@@ -135,7 +152,10 @@ dialog label{display:grid;gap:4px;font-size:14px}
       <button type="button" id="bSat" aria-pressed="true">Satellite</button>
       <button type="button" id="bTopo" aria-pressed="false">Topo</button>
       <button type="button" id="bAll">Show all trails</button>
+      <button type="button" id="bPlan" aria-pressed="false">Draw a route</button>
+      <form id="find" role="search"><input type="search" placeholder="Find a place" aria-label="Find a place, then press Enter" enterkeyhint="search"><ul hidden></ul></form>
     </div>
+    <div id="planBar"><button type="button" id="rUndo">Undo</button><button type="button" id="rRedo">Redo</button><span id="planSum" aria-live="polite"></span></div>
     <div id="toast" role="status"></div>
   </div>
   <section id="sheet"></section>
@@ -165,11 +185,14 @@ dialog label{display:grid;gap:4px;font-size:14px}
 <script src="lib/shp.min.js"></script>
 <script src="lib/togeojson.umd.js"></script>
 <script src="terrain.js?v=2"></script>
+<script src="lib/vector-tile.min.js"></script>
+<script src="router.js?v=1"></script>
 <script src="../config.js?v=4"></script>
 <script>document.querySelector('[data-site-name]').textContent = SITE.name;</script>
 <script src="../lib/supabase.js?v=4"></script>
 <script src="../guide-trails.js?v=1"></script>
 <script src="samples/samples.js"></script>
-<script src="app.js?v=6"></script>
+<script src="route-planner.js?v=1"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

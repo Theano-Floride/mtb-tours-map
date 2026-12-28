@@ -10,16 +10,20 @@ If your browser blocks it from a file, run `python3 -m http.server` inside the f
 - Upload: shapefile as .zip (or .shp + .dbf + .prj picked together), GPX, KML, GeoJSON. Each line becomes one trail; points/areas are skipped. Name comes from a "name"/"title" field.
 - Numbers per trail, from the terrain model (Terrain Tiles on AWS, ~10 m grid), sampled every 10 m: distance, ascent, descent, highest/lowest point, downhill/uphill/flat km, average and max slope, km per steepness band, slope-coloured profile. If the file has its own elevation, those totals are shown beside it for comparison.
 - Level (Beginner / Intermediate / Advanced / Expert), worked out from the slope: the average and the steepest tenth of the trail, downhill, uphill or both by type. The guide can correct it.
+- Draw a route: click the map to add points and the line follows trails and roads between them. Prefer trails, dirt roads or paved roads; drag points or the line; straight lines, undo and redo, back to start, reverse; live distance, climbing, profile and what you ride on; save it as a trail or download a GPX. Saved trails count as ways too, and any of them can be changed as a new route. An unfinished route is kept in this browser.
+- Find a place by name (press Enter).
 - Guide fields: country and region (asked when a file is added; the tour planner filters by them), technical grade S0–S5, type (Downhill / Climb / Mixed, suggested automatically), notes, reverse direction.
 - Map: satellite or topo base, 3D terrain, trails coloured by level, selected trail coloured by slope, hover the profile to see the spot on the map.
 - A signed-in guide's trails are saved to their account (table `guide_trails`, private to them) and feed the tour planner. For everyone else the library is saved in this browser. Use Export / Import library (.json) to back it up or move it to another computer.
 
 ## Guesses to confirm
 - The slope limits for each level (`LEVEL_LIMITS` in terrain.js).
+- How much each style avoids each kind of way (`STYLES` and `HARD` in router.js), and the riding time (the tour planner's Intermediate pace).
 - Level names and colours, and using the S0–S5 singletrail scale for technical grade.
 - Ascent method: 40 m smoothing + 3 m threshold (change in Settings).
 - Satellite imagery (Esri) and topo (OpenTopoMap) are free for light, non-commercial use; a paid tile provider is needed for a public service.
+- Ways for drawing come from OpenStreetMap through OpenFreeMap (free, commercial use allowed, no uptime promise). Place search is OpenStreetMap's Nominatim: at most one request a second for the whole site, so a busy site needs another provider.
 - Samples are made-up lines near Finale Ligure, only for trying the app.
 
 ## Files
-index.html, app.js (interface), terrain.js (elevation maths, also runs in Node), lib/ (MapLibre GL 4.7.1, shpjs 6.1.0, togeojson 5.8.1), samples/. Shared with the planner: ../guide-trails.js (countries, regions, loading saved trails).
+index.html, app.js (interface), terrain.js (elevation maths, also runs in Node), router.js (finds the way, also runs in Node), route-planner.js (drawing routes), lib/ (MapLibre GL 4.7.1, @mapbox/vector-tile 3.0.0 with pbf 5.2.1, shpjs 6.1.0, togeojson 5.8.1), samples/. Shared with the planner: ../guide-trails.js (countries, regions, loading saved trails).

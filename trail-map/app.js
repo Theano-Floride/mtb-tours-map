@@ -114,10 +114,12 @@ const map = new maplibregl.Map({
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 map.addControl(new maplibregl.TerrainControl({ source: 'dem', exaggeration: settings.exag }), 'top-right');
+map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'top-right');
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
 const emptyFC = { type: 'FeatureCollection', features: [] };
-map.on('load', () => {
+// Not 'load', which waits for every picture tile and can take long on a slow connection.
+map.once('style.load', () => {
   map.setTerrain({ source: 'dem', exaggeration: settings.exag });
   try { map.setSky({ 'sky-color': '#0a1a11', 'horizon-color': '#254633', 'fog-color': '#254633', 'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.7 }); } catch (e) { /* older engines */ }
   map.addSource('trails', { type: 'geojson', data: emptyFC });
@@ -131,9 +133,9 @@ map.on('load', () => {
   map.addLayer({ id: 'trails-hit', type: 'line', source: 'trails', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 } });
   map.addLayer({ id: 'ends', type: 'circle', source: 'ends', paint: { 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
   map.addLayer({ id: 'cursor', type: 'circle', source: 'cursor', paint: { 'circle-radius': 8, 'circle-color': '#d3e67c', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
-  map.on('click', 'trails-hit', (e) => select(e.features[0].properties.id, false));
-  map.on('mouseenter', 'trails-hit', () => (map.getCanvas().style.cursor = 'pointer'));
-  map.on('mouseleave', 'trails-hit', () => (map.getCanvas().style.cursor = ''));
+  map.on('click', 'trails-hit', (e) => { if (!planner.on) select(e.features[0].properties.id, false); });
+  map.on('mouseenter', 'trails-hit', () => { if (!planner.on) map.getCanvas().style.cursor = 'pointer'; });
+  map.on('mouseleave', 'trails-hit', () => { if (!planner.on) map.getCanvas().style.cursor = ''; });
   refreshMap();
   if (trails.length) fitAll(false);
 });
@@ -144,7 +146,7 @@ function refreshMap() {
     type: 'FeatureCollection',
     features: trails.map((t) => ({ type: 'Feature', properties: { id: t.id, color: levelColor(t.level), dark: t.level === 'expert' }, geometry: { type: 'LineString', coordinates: t.coords.map((c) => [c[0], c[1]]) } })),
   });
-  const t = sel();
+  const t = planner.on ? null : sel(); // the route being drawn takes the place of the picked trail
   const p = t ? t.stats.profile : [];
   map.getSource('selslope').setData({
     type: 'FeatureCollection',
@@ -258,6 +260,7 @@ async function addItems(items, errors, place) {
   }
   if (last) select(last.id, true);
   toast([`${added} trail${added === 1 ? '' : 's'} added.`, ...errors].join('\n'), errors.length ? 12000 : 4000);
+  return last;
 }
 let busy = false;
 async function handleFiles(files) {
@@ -322,24 +325,27 @@ $('#list').addEventListener('keydown', (e) => { const li = e.target.closest('li[
 
 function select(id, fly) {
   selId = id;
-  render();
+  if (planner.on) renderList(); else render(); // while drawing, the list only shows where a trail is
   const t = sel();
-  if (t && fly) map.fitBounds(bounds([t]), { padding: 70, pitch: 60, duration: 1200, maxZoom: 16 });
+  if (t && fly) map.fitBounds(bounds([t]), { padding: 70, pitch: planner.on ? 0 : 60, duration: 1200, maxZoom: 16 });
 }
 
 // ---- trail sheet -----------------------------------------------------------------
+const fig = (label, v, unit) => `<div><span>${label}</span><b class="fig-n">${v}<small>${unit}</small></b></div>`;
+const slopeLegend = `<div class="legend">${SLOPE_COLORS.map((c, i) => `<span><i style="background:${c}"></i>${i * 5}${i < 5 ? '–' + (i * 5 + 5) : '+'}%</span>`).join('')}</div>`;
 function renderSheet() {
+  if (planner.on) { planner.render(); return; }
   const t = sel();
   if (!t) {
     $('#sheet').innerHTML = `<div class="empty"><h2>${trails.length ? 'Pick a trail' : 'Add your first trail'}</h2>
       <p class="sub">${trails.length ? 'Click a trail on the map or in the list to see its profile and check its level.' : 'Drop a shapefile, GPX or KML on the left. Distance, climbing, descent and slope are worked out from a terrain model, like Komoot does.'}</p>
-      ${window.SAMPLE_TRAILS && !account && !trails.some((x) => x.source === 'sample') ? '<div class="row"><button class="primary" id="bSample" type="button">Try with 2 sample trails</button></div>' : ''}</div>`;
+      <div class="row"><button class="primary" id="bDraw" type="button">Draw a new route</button>${window.SAMPLE_TRAILS && !account && !trails.some((x) => x.source === 'sample') ? '<button id="bSample" type="button">Try with 2 sample trails</button>' : ''}</div></div>`;
+    $('#bDraw').onclick = planner.open;
     const b = $('#bSample');
     if (b) b.onclick = () => addItems(SAMPLE_TRAILS.features.map((f) => ({ src: 'sample', name: f.properties.name, geometry: f.geometry })), [], { country: 'IT', region: 'Finale Ligure' });
     return;
   }
   const s = t.stats;
-  const fig = (label, v, unit) => `<div><span>${label}</span><b class="fig-n">${v}<small>${unit}</small></b></div>`;
   const binRows = (arr, color) => {
     const max = Math.max(...arr, 1);
     return s.bins.map((b, i) => `<span>${b}${s.bins[i + 1] ? '–' + s.bins[i + 1] : '+'}%</span><b style="width:${(arr[i] / max) * 100}%;background:${SLOPE_COLORS[Math.min(5, i)]}"></b><span class="v">${km(arr[i])} km</span>`).join('');
@@ -359,6 +365,7 @@ function renderSheet() {
     <label>Type <select id="tType">${TYPES.map((g) => `<option ${g === t.type ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
     <button type="button" id="tRev">Reverse direction</button>
     <button type="button" id="tZoom">Zoom to trail</button>
+    <button type="button" id="tEdit">Change as a new route</button>
     <button type="button" id="tDel">Delete</button>
   </div>
   <div class="figs">
@@ -369,7 +376,7 @@ function renderSheet() {
     ${fig('Avg / max up', s.avgUpSlope.toFixed(0) + ' / ' + s.maxUpSlope.toFixed(0), '%')}
   </div>
   <div class="prof"><canvas id="prof" aria-label="Elevation profile"></canvas><div id="readout"></div></div>
-  <div class="legend">${SLOPE_COLORS.map((c, i) => `<span><i style="background:${c}"></i>${i * 5}${i < 5 ? '–' + (i * 5 + 5) : '+'}%</span>`).join('')}</div>
+  ${slopeLegend}
   <div class="cols">
     <div><h3>Downhill distance by steepness</h3><div class="bars">${binRows(s.downBins)}</div>
       <h3 style="margin-top:12px">Uphill distance by steepness</h3><div class="bars">${binRows(s.upBins)}</div></div>
@@ -387,6 +394,7 @@ function renderSheet() {
   $('#tType').onchange = (e) => changeTrail(t, { type: e.target.value, level: levelFor(t, t.stats, e.target.value) });
   $('#tNotes').onchange = (e) => changeTrail(t, { notes: e.target.value.slice(0, 5000) });
   $('#tZoom').onclick = () => map.fitBounds(bounds([t]), { padding: 70, pitch: 60, duration: 1200, maxZoom: 16 });
+  $('#tEdit').onclick = () => planner.load(t.coords, `${t.name} (new)`);
   $('#tRev').onclick = async () => {
     const coords = t.coords.slice().reverse();
     try {
@@ -403,6 +411,9 @@ function renderSheet() {
     del.dataset.armed = '1'; del.textContent = 'Click again to delete'; del.style.borderColor = 'var(--g3)';
     setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = 'Delete'; del.style.borderColor = ''; } }, 4000);
   };
+  wireProfile();
+}
+function wireProfile() {
   const c = $('#prof');
   c.onmousemove = (e) => { const r = c.getBoundingClientRect(); profileHover = e.clientX - r.left; drawProfile(); };
   c.onmouseleave = () => { profileHover = null; drawProfile(); };
@@ -414,13 +425,13 @@ function nice(span, n) {
   return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
 }
 function drawProfile() {
-  const c = $('#prof'), t = sel();
-  if (!c || !t) return;
+  const c = $('#prof'), stats = planner.on ? planner.stats : sel()?.stats;
+  if (!c || !stats) { map.getSource('cursor')?.setData(emptyFC); return; }
   const W = c.clientWidth, H = c.clientHeight, dpr = devicePixelRatio || 1;
   c.width = W * dpr; c.height = H * dpr;
   const g = c.getContext('2d');
   g.scale(dpr, dpr);
-  const p = t.stats.profile, L = 46, Rm = 10, T = 10, B = 22;
+  const p = stats.profile, L = 46, Rm = 10, T = 10, B = 22;
   const dMax = p[p.length - 1][0];
   let lo = Math.min(...p.map((q) => q[1])), hi = Math.max(...p.map((q) => q[1]));
   const yStep = nice(Math.max(hi - lo, 20), 3);
@@ -474,6 +485,27 @@ $('#bSat').onclick = () => setBase('sat');
 $('#bTopo').onclick = () => setBase('topo');
 $('#bSat').setAttribute('aria-pressed', settings.base === 'sat'); $('#bTopo').setAttribute('aria-pressed', settings.base === 'topo');
 $('#bAll').onclick = () => fitAll(true);
+
+// ---- drawing new routes ----------------------------------------------------------
+const planner = createRoutePlanner({
+  map, dem, calcOpts, toast, esc, km, m0, fig, legend: slopeLegend, wireProfile, drawProfile,
+  ownTrails: () => trails,
+  changed: () => { profileHover = null; render(); $('#bPlan').setAttribute('aria-pressed', planner.on); },
+  async save({ name, coords }) {
+    if (placeDlg.open || busy) { toast('Finish adding the last trails first.'); return; }
+    busy = true;
+    try {
+      await ready;
+      const place = await askPlace([name]);
+      if (!place) return;
+      planner.close();
+      if (await addItems([{ src: 'a route drawn on the map', name, geometry: { type: 'LineString', coordinates: coords } }], [], place)) planner.clear();
+      else planner.open();
+    } finally { busy = false; }
+  },
+});
+$('#bPlan').onclick = () => { if (planner.on) planner.close(); else planner.open(); };
+wirePlaceSearch(map, $('#find'), toast);
 
 $('#bExport').onclick = () => {
   const blob = new Blob([JSON.stringify({ app: 'mtb-trail-map', version: 1, exported: new Date().toString(), trails }, null, 1)], { type: 'application/json' });
