@@ -6,7 +6,6 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 
 // Level names and grade scale are first guesses, to confirm with the guide.
 const LEVELS = [
-  { id: '', name: 'Not set', v: '--g0' },
   { id: 'beginner', name: 'Beginner', v: '--g1' },
   { id: 'intermediate', name: 'Intermediate', v: '--g2' },
   { id: 'advanced', name: 'Advanced', v: '--g3' },
@@ -18,17 +17,59 @@ const SLOPE_COLORS = ['#a9d98f', '#f2d33d', '#f39a2b', '#e4572e', '#b0213a', '#5
 const slopeColor = (s) => SLOPE_COLORS[Math.min(5, Math.floor(Math.abs(s) / 5))];
 const levelColor = (id) => css((LEVELS.find((l) => l.id === id) || LEVELS[0]).v);
 const KEY = 'mtb-trails.v1', SKEY = 'mtb-trails.settings.v1';
+// The map uses these up to zoom 13: finer ones have holes in places, which would show as deep pits.
 const TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('Could not save in this browser: ' + e.message); return false; } },
 };
-let trails = store.get(KEY, []);
+// Trails live in the guide's account when one is signed in, otherwise in this browser.
+// Both keep the same record: id, name, country, region, level, level_by_guide, grade, type, notes, source, coords, stats.
+let account = null; // the database connection of a signed-in guide
+let trails = [];
+const localTrails = () => store.get(KEY, []).map((t) => ({
+  country: '', region: '', ...t,
+  // Trails from before the app worked out levels.
+  level: t.level || TrailStats.suggestLevel(t.stats, t.type), level_by_guide: t.level_by_guide ?? !!t.level,
+}));
 const settings = Object.assign({ exag: 1.4, threshold: 3, smoothWindow: 40, base: 'sat' }, store.get(SKEY, {}));
 let selId = null, profileHover = null;
-const save = () => store.set(KEY, trails);
+const saveLocal = () => { if (!account) store.set(KEY, trails); };
 const sel = () => trails.find((t) => t.id === selId);
+
+// ---- saving ----------------------------------------------------------------------
+const FIELDS = ['name', 'country', 'region', 'level', 'level_by_guide', 'grade', 'type', 'notes', 'source', 'coords', 'stats'];
+async function answer(query) {
+  const { data, error } = await query;
+  if (error) throw error;
+  return data;
+}
+async function addTrail(record) {
+  const t = Object.fromEntries(FIELDS.map((k) => [k, record[k] ?? '']));
+  if (account) t.id = (await answer(account.from('guide_trails').insert(t).select('id').single())).id;
+  else t.id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  trails.push(t);
+  saveLocal();
+  return t;
+}
+// Changes a trail and draws it again. When it can't be saved, the trail goes back to what it was.
+async function changeTrail(t, fields) {
+  const before = Object.fromEntries(Object.keys(fields).map((k) => [k, t[k]]));
+  Object.assign(t, fields);
+  render();
+  try {
+    if (account) await answer(account.from('guide_trails').update(fields).eq('id', t.id).select('id').single());
+    saveLocal();
+    return true;
+  } catch (e) {
+    Object.assign(t, before);
+    render();
+    toast(`Could not save the change to "${t.name}". Check your connection and try again.`, 8000);
+    return false;
+  }
+}
+const levelFor = (t, stats, type) => (t.level_by_guide ? t.level : TrailStats.suggestLevel(stats, type));
 
 // ---- elevation tiles -------------------------------------------------------------
 async function fetchTile(z, x, y) {
@@ -60,8 +101,8 @@ const map = new maplibregl.Map({
     sources: {
       sat: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
       topo: { type: 'raster', tiles: ['a', 'b', 'c'].map((s) => `https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`), tileSize: 256, maxzoom: 17, attribution: '© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)' },
-      dem: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: 'Elevation: Terrain Tiles on AWS (Mapzen)' },
-      hs: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
+      dem: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: 'Elevation: Terrain Tiles on AWS (Mapzen)' },
+      hs: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 13 },
     },
     layers: [
       { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: settings.base === 'sat' ? 'visible' : 'none' } },
@@ -169,55 +210,115 @@ async function readFiles(fileList) {
   return { items, errors };
 }
 
-async function addItems(items, errors = []) {
-  let added = 0;
+// Asks where the trails are. Answers { country, region }, or null when the guide cancels.
+const placeDlg = $('#placeDlg');
+const countryOptions = (chosen) => `<option value="">Choose a country</option>${COUNTRIES.map((c) => `<option value="${c.code}"${c.code === chosen ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}`;
+const regionOptions = (country) => regionsIn(trails, country).map((r) => `<option value="${esc(r)}"></option>`).join('');
+let lastPlace = { country: '', region: '' };
+$('#pCountry').onchange = () => { $('#pRegion').value = ''; $('#pRegions').innerHTML = regionOptions($('#pCountry').value); };
+$('#pCancel').onclick = () => placeDlg.close();
+function askPlace(names) {
+  $('#pTitle').textContent = names.length === 1 ? 'Where is this trail?' : `Where are these ${names.length} trails?`;
+  $('#pNames').textContent = names.slice(0, 6).join(', ') + (names.length > 6 ? ` and ${names.length - 6} more` : '');
+  $('#pCountry').innerHTML = countryOptions(lastPlace.country);
+  $('#pRegions').innerHTML = regionOptions(lastPlace.country);
+  $('#pRegion').value = lastPlace.region;
+  return new Promise((resolve) => {
+    let place = null;
+    $('#placeForm').onsubmit = (e) => {
+      e.preventDefault();
+      const country = $('#pCountry').value, region = tidyRegion(trails, country, $('#pRegion').value);
+      if (!region) { $('#pRegion').value = ''; $('#pRegion').reportValidity(); return; }
+      place = lastPlace = { country, region };
+      placeDlg.close();
+    };
+    placeDlg.onclose = () => resolve(place);
+    placeDlg.showModal();
+  });
+}
+const samePoint = (a, b) => a[0] === b[0] && a[1] === b[1];
+const sameLine = (a, b) => a.length === b.length && samePoint(a[0], b[0]) && samePoint(a.at(-1), b.at(-1));
+
+async function addItems(items, errors, place) {
+  let added = 0, last = null;
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     const coords = TrailStats.lineCoords(it.geometry).map((c) => c.length > 2 && Number.isFinite(c[2]) ? [+c[0].toFixed(6), +c[1].toFixed(6), +c[2].toFixed(1)] : [+c[0].toFixed(6), +c[1].toFixed(6)]);
     if (coords.length < 2) { errors.push(`${it.name}: line has fewer than 2 points`); continue; }
     if (coords.some((c) => Math.abs(c[0]) > 180 || Math.abs(c[1]) > 85)) { errors.push(`${it.name}: coordinates are not longitude/latitude. Include the .prj file with the shapefile.`); continue; }
-    const dup = trails.find((t) => t.coords.length === coords.length && t.coords[0][0] === coords[0][0] && t.coords[0][1] === coords[0][1]);
+    const dup = trails.find((t) => sameLine(t.coords, coords));
     if (dup) { errors.push(`${it.name}: already in the library as "${dup.name}"`); continue; }
     toast(`Calculating ${i + 1} of ${items.length}: ${it.name}`, 0);
     try {
       const stats = await TrailStats.compute({ type: 'LineString', coordinates: coords }, dem, calcOpts(),
         (d, n) => toast(`Calculating ${i + 1} of ${items.length}: ${it.name}\nElevation tiles ${d} of ${n}`, 0));
-      const t = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: it.name, level: '', grade: '', type: stats.type, notes: '', source: it.src, added: Date.now(), coords, stats };
-      trails.push(t);
+      last = await addTrail({ ...place, name: it.name.slice(0, 200), level: TrailStats.suggestLevel(stats, stats.type), level_by_guide: false, type: stats.type, source: it.src.slice(0, 300), coords, stats });
       added++;
-      selId = t.id;
     } catch (e) { errors.push(`${it.name}: ${e.message}`); }
   }
-  save();
-  render();
-  if (added) { const t = sel(); if (t) map.fitBounds(bounds([t]), { padding: 70, pitch: 60, duration: 1200, maxZoom: 16 }); }
+  if (last) select(last.id, true);
   toast([`${added} trail${added === 1 ? '' : 's'} added.`, ...errors].join('\n'), errors.length ? 12000 : 4000);
 }
+let busy = false;
 async function handleFiles(files) {
   if (!files.length) return;
-  toast('Reading files…', 0);
-  const { items, errors } = await readFiles([...files]);
-  await addItems(items, errors);
+  if (placeDlg.open || busy) { toast('Finish adding the last files first.'); return; }
+  busy = true;
+  try {
+    toast('Reading files…', 0);
+    const [{ items, errors }] = await Promise.all([readFiles([...files]), ready]);
+    if (!items.length) { toast(errors.join('\n') || 'No trails found.', 12000); return; }
+    toast('', 1);
+    const place = await askPlace(items.map((it) => it.name));
+    if (place) await addItems(items, errors, place);
+  } finally { busy = false; }
+}
+// Adds finished trails, from a library file or from this browser, and asks where they are if they don't say.
+// Answers the ones that are now in the library.
+async function addRecords(records) {
+  const missing = records.filter((t) => !t.country || !t.region);
+  const place = missing.length ? await askPlace(missing.map((t) => t.name)) : {};
+  if (!place) return null;
+  const done = [], failed = [];
+  for (const [i, original] of records.entries()) {
+    const record = { ...original };
+    toast(`Saving ${i + 1} of ${records.length}: ${record.name}`, 0);
+    if (trails.some((t) => sameLine(t.coords, record.coords))) { done.push(original); continue; }
+    try {
+      // Saved before holes in the elevation data were handled.
+      if (record.stats.minEle < -1000) record.stats = await TrailStats.compute({ type: 'LineString', coordinates: record.coords }, dem, calcOpts());
+      await addTrail({ ...record, ...(record.country && record.region ? {} : place), level: record.level || TrailStats.suggestLevel(record.stats, record.type), level_by_guide: record.level_by_guide ?? !!record.level });
+      done.push(original);
+    } catch (e) { failed.push(record.name); }
+  }
+  render();
+  fitAll(true);
+  toast(`${done.length} trail${done.length === 1 ? '' : 's'} in your library.${failed.length ? `\nNot saved: ${failed.join(', ')}. Check your connection and try again.` : ''}`, failed.length ? 12000 : 5000);
+  return done;
 }
 
 // ---- library list ----------------------------------------------------------------
 $('#fLevel').innerHTML = '<option value="*">All levels</option>' + LEVELS.map((l) => `<option value="${l.id}">${l.name}</option>`).join('');
+const places = () => [...new Set(trails.filter((t) => t.country && t.region).map((t) => `${t.country}/${t.region}`))].sort();
 const km = (m) => (m / 1000).toFixed(m < 10000 ? 1 : 0);
 const m0 = (v) => Math.round(v).toLocaleString('en');
 function renderList() {
   const q = $('#q').value.trim().toLowerCase(), fl = $('#fLevel').value, ft = $('#fType').value;
-  const shown = trails.filter((t) => (!q || t.name.toLowerCase().includes(q)) && (fl === '*' || t.level === fl) && (!ft || t.type === ft))
+  const all = places(), chosen = all.includes($('#fPlace').value) ? $('#fPlace').value : '';
+  $('#fPlace').innerHTML = '<option value="">All countries and regions</option>' + all.map((p) => `<option value="${esc(p)}"${p === chosen ? ' selected' : ''}>${esc(countryName(p.slice(0, 2)))}, ${esc(p.slice(3))}</option>`).join('');
+  $('#fPlace').hidden = all.length < 2;
+  const shown = trails.filter((t) => (!q || t.name.toLowerCase().includes(q)) && (fl === '*' || t.level === fl) && (!ft || t.type === ft) && (!chosen || `${t.country}/${t.region}` === chosen))
     .sort((a, b) => a.name.localeCompare(b.name));
   $('#list').innerHTML = shown.map((t) => `<li data-id="${esc(t.id)}" class="${t.id === selId ? 'sel' : ''}" tabindex="0">
     <span class="dot" style="background:${levelColor(t.level)}"></span><span class="nm">${esc(t.name)}</span><span class="km">${km(t.stats.distance)} km</span>
-    <span class="meta">${esc(t.type)}${t.grade ? ' · ' + esc(t.grade) : ''} · ↑ ${m0(t.stats.ascent)} m · ↓ ${m0(t.stats.descent)} m</span></li>`).join('')
+    <span class="meta">${LEVELS.find((l) => l.id === t.level)?.name ?? ''} · ${esc(t.type)}${t.grade ? ' · ' + esc(t.grade) : ''} · ↑ ${m0(t.stats.ascent)} m · ↓ ${m0(t.stats.descent)} m</span></li>`).join('')
     || `<li style="cursor:default"><span></span><span class="sub">${trails.length ? 'No trails match.' : 'No trails yet.'}</span></li>`;
   const tot = trails.reduce((s, t) => s + t.stats.distance, 0);
   $('#summary').textContent = trails.length ? `${trails.length} trail${trails.length === 1 ? '' : 's'} · ${km(tot)} km in total${shown.length !== trails.length ? ` · ${shown.length} shown` : ''}` : '';
 }
 $('#list').addEventListener('click', (e) => { const li = e.target.closest('li[data-id]'); if (li) select(li.dataset.id, true); });
 $('#list').addEventListener('keydown', (e) => { const li = e.target.closest('li[data-id]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(li.dataset.id, true); } });
-['#q', '#fLevel', '#fType'].forEach((s) => $(s).addEventListener('input', renderList));
+['#q', '#fLevel', '#fType', '#fPlace'].forEach((s) => $(s).addEventListener('input', renderList));
 
 function select(id, fly) {
   selId = id;
@@ -231,10 +332,10 @@ function renderSheet() {
   const t = sel();
   if (!t) {
     $('#sheet').innerHTML = `<div class="empty"><h2>${trails.length ? 'Pick a trail' : 'Add your first trail'}</h2>
-      <p class="sub">${trails.length ? 'Click a trail on the map or in the list to see its profile and set its level.' : 'Drop a shapefile, GPX or KML on the left. Distance, climbing, descent and slope are worked out from a terrain model, like Komoot does.'}</p>
-      ${window.SAMPLE_TRAILS && !trails.some((x) => x.source === 'sample') ? '<div class="row"><button class="primary" id="bSample" type="button">Try with 2 sample trails</button></div>' : ''}</div>`;
+      <p class="sub">${trails.length ? 'Click a trail on the map or in the list to see its profile and check its level.' : 'Drop a shapefile, GPX or KML on the left. Distance, climbing, descent and slope are worked out from a terrain model, like Komoot does.'}</p>
+      ${window.SAMPLE_TRAILS && !account && !trails.some((x) => x.source === 'sample') ? '<div class="row"><button class="primary" id="bSample" type="button">Try with 2 sample trails</button></div>' : ''}</div>`;
     const b = $('#bSample');
-    if (b) b.onclick = () => addItems(SAMPLE_TRAILS.features.map((f) => ({ src: 'sample', name: f.properties.name, geometry: f.geometry })));
+    if (b) b.onclick = () => addItems(SAMPLE_TRAILS.features.map((f) => ({ src: 'sample', name: f.properties.name, geometry: f.geometry })), [], { country: 'IT', region: 'Finale Ligure' });
     return;
   }
   const s = t.stats;
@@ -247,6 +348,11 @@ function renderSheet() {
   <div class="head">
     <input id="tName" type="text" value="${esc(t.name)}" aria-label="Trail name">
     <div class="levels" role="group" aria-label="Trail level">${LEVELS.map((l) => `<button type="button" data-level="${l.id}" aria-pressed="${t.level === l.id}"><span class="dot" style="background:${levelColor(l.id)}"></span>${l.name}</button>`).join('')}</div>
+  </div>
+  <p class="note">${t.level_by_guide ? `Level set by you. ${TrailStats.suggestLevel(s, t.type) === t.level ? 'The slope gives the same.' : `From the slope it would be ${LEVELS.find((l) => l.id === TrailStats.suggestLevel(s, t.type)).name}.`} <button type="button" class="link" id="tAuto">Work it out from the slope again</button>` : 'Level worked out from the slope. Roots, rocks and jumps don’t show there, so pick another level if it rides harder or easier.'}</p>
+  <div class="row">
+    <label>Country <select id="tCountry">${countryOptions(t.country)}</select></label>
+    <label>Region <input id="tRegion" type="text" maxlength="80" list="tRegions" value="${esc(t.region)}"><datalist id="tRegions">${regionOptions(t.country)}</datalist></label>
   </div>
   <div class="row">
     <label>Technical grade <select id="tGrade">${GRADES.map((g) => `<option ${g === t.grade ? 'selected' : ''} value="${g}">${g || '–'}</option>`).join('')}</select></label>
@@ -270,20 +376,30 @@ function renderSheet() {
     <div><h3>Guide notes</h3><textarea id="tNotes" placeholder="Surface, hazards, best season, where to regroup">${esc(t.notes)}</textarea>
       <p class="note">From ${esc(t.source === 'sample' ? 'sample data (made-up line)' : t.source)}. Elevation from the terrain model, sampled every 10 m.${s.fileAscent != null ? ` The file's own elevation gives ↑ ${m0(s.fileAscent)} m / ↓ ${m0(s.fileDescent)} m.` : ''}</p></div>
   </div>`;
-  $('#tName').onchange = (e) => { t.name = e.target.value.trim() || t.name; save(); renderList(); };
-  $('#sheet .levels').onclick = (e) => { const b = e.target.closest('button[data-level]'); if (!b) return; t.level = b.dataset.level; save(); render(); };
-  $('#tGrade').onchange = (e) => { t.grade = e.target.value; save(); renderList(); };
-  $('#tType').onchange = (e) => { t.type = e.target.value; save(); renderList(); };
-  $('#tNotes').onchange = (e) => { t.notes = e.target.value; save(); };
+  $('#tName').onchange = (e) => { const name = e.target.value.trim().slice(0, 200); if (name) changeTrail(t, { name }); else renderSheet(); };
+  $('#sheet .levels').onclick = (e) => { const b = e.target.closest('button[data-level]'); if (b) changeTrail(t, { level: b.dataset.level, level_by_guide: true }); };
+  if ($('#tAuto')) $('#tAuto').onclick = () => changeTrail(t, { level: TrailStats.suggestLevel(t.stats, t.type), level_by_guide: false });
+  $('#tCountry').onchange = $('#tRegion').onchange = () => {
+    const country = $('#tCountry').value, region = tidyRegion(trails.filter((x) => x !== t), country, $('#tRegion').value);
+    if (country && region) changeTrail(t, { country, region }); else toast('A trail needs a country and a region.');
+  };
+  $('#tGrade').onchange = (e) => changeTrail(t, { grade: e.target.value });
+  $('#tType').onchange = (e) => changeTrail(t, { type: e.target.value, level: levelFor(t, t.stats, e.target.value) });
+  $('#tNotes').onchange = (e) => changeTrail(t, { notes: e.target.value.slice(0, 5000) });
   $('#tZoom').onclick = () => map.fitBounds(bounds([t]), { padding: 70, pitch: 60, duration: 1200, maxZoom: 16 });
   $('#tRev').onclick = async () => {
-    t.coords.reverse();
-    try { t.stats = await TrailStats.compute({ type: 'LineString', coordinates: t.coords }, dem, calcOpts()); t.stats.type = t.type; save(); render(); toast('Direction reversed.'); }
-    catch (e) { t.coords.reverse(); toast('Could not recalculate: ' + e.message); }
+    const coords = t.coords.slice().reverse();
+    try {
+      const stats = await TrailStats.compute({ type: 'LineString', coordinates: coords }, dem, calcOpts());
+      if (await changeTrail(t, { coords, stats, type: stats.type, level: levelFor(t, stats, stats.type) })) toast('Direction reversed.');
+    } catch (e) { toast('Could not recalculate: ' + e.message); }
   };
   const del = $('#tDel');
-  del.onclick = () => {
-    if (del.dataset.armed) { trails = trails.filter((x) => x.id !== t.id); selId = null; save(); render(); toast(`Deleted "${t.name}".`); return; }
+  del.onclick = async () => {
+    if (del.dataset.armed) {
+      try { if (account) await answer(account.from('guide_trails').delete().eq('id', t.id)); }
+      catch (e) { toast(`Could not delete "${t.name}". Check your connection and try again.`); return; }
+      trails = trails.filter((x) => x.id !== t.id); selId = null; saveLocal(); render(); toast(`Deleted "${t.name}".`); return; }
     del.dataset.armed = '1'; del.textContent = 'Click again to delete'; del.style.borderColor = 'var(--g3)';
     setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = 'Delete'; del.style.borderColor = ''; } }, 4000);
   };
@@ -370,11 +486,10 @@ $('#importFile').onchange = async (e) => {
   if (!f) return;
   try {
     const j = JSON.parse(await f.text());
-    const incoming = (j.trails || []).filter((t) => t && t.id && Array.isArray(t.coords) && t.stats);
-    let n = 0;
-    for (const t of incoming) if (!trails.some((x) => x.id === t.id)) { trails.push(t); n++; }
-    save(); render(); fitAll(true);
-    toast(`${n} trail${n === 1 ? '' : 's'} imported${incoming.length - n ? `, ${incoming.length - n} already here` : ''}.`);
+    const incoming = (j.trails || []).filter((t) => t && t.name && TYPES.includes(t.type) && Array.isArray(t.coords) && t.coords.length > 1 && t.stats?.profile);
+    if (!incoming.length) { toast('No trails found in that file.'); return; }
+    await ready;
+    await addRecords(incoming);
   } catch (err) { toast('Could not read that library file: ' + err.message); }
 };
 
@@ -385,13 +500,51 @@ $('#bRecalc').onclick = async () => {
   const thr = parseFloat($('#sThr').value), sm = parseFloat($('#sSm').value);
   if (!(thr >= 0 && thr <= 50) || !(sm >= 0 && sm <= 500)) { toast('Threshold must be 0–50 m and smoothing 0–500 m.'); return; }
   settings.threshold = thr; settings.smoothWindow = sm; store.set(SKEY, settings); dlg.close();
+  let failed = 0;
   for (let i = 0; i < trails.length; i++) {
     const t = trails[i];
     toast(`Recalculating ${i + 1} of ${trails.length}: ${t.name}`, 0);
-    try { const s = await TrailStats.compute({ type: 'LineString', coordinates: t.coords }, dem, calcOpts()); s.type = t.type; t.stats = s; } catch (e) { /* keep old numbers */ }
+    try { const s = await TrailStats.compute({ type: 'LineString', coordinates: t.coords }, dem, calcOpts()); s.type = t.type; if (!await changeTrail(t, { stats: s, level: levelFor(t, s, t.type) })) failed++; } catch (e) { failed++; }
   }
-  save(); render(); toast('All trails recalculated.');
+  toast(failed ? `${failed} of ${trails.length} trails kept their old numbers.` : 'All trails recalculated.');
 };
 
-render();
+// ---- account ---------------------------------------------------------------------
+const note = (html) => { $('#acct').innerHTML = html; };
+function showAccount() {
+  // Trails this guide added in the browser before signing in. The samples stay behind.
+  const waiting = localTrails().filter((t) => t.source !== 'sample');
+  note(`Saved to your guide account. Only you see them. <a href="../planner/">Plan a tour with them</a>${waiting.length ? `<button type="button" id="bMove">Move ${waiting.length} ${waiting.length === 1 ? 'trail' : 'trails'} from this browser to my account</button>` : ''}`);
+  if (waiting.length) $('#bMove').onclick = async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const moved = await addRecords(waiting);
+      if (moved) store.set(KEY, store.get(KEY, []).filter((t) => !moved.some((m) => m.id === t.id)));
+    } finally { busy = false; }
+    showAccount();
+  };
+}
+async function start() {
+  note('Opening your trails…');
+  try {
+    const db = supabase.createClient(SITE.supabaseUrl, SITE.supabaseKey);
+    const { data: { session } } = await db.auth.getSession();
+    const guide = session && await answer(db.from('guides').select('id').eq('id', session.user.id).maybeSingle());
+    if (guide) {
+      trails = await loadGuideTrails(db, ['id', ...FIELDS].join());
+      account = db;
+      showAccount();
+    } else {
+      trails = localTrails();
+      note(`Saved in this browser only. ${session ? '<a href="../profile/?as=guide">Add a guide profile</a>' : '<a href="../profile/?signin">Sign in as a guide</a>'} to keep them in your account and plan tours with them.`);
+    }
+  } catch (e) {
+    trails = localTrails();
+    note('Could not reach your account, so this shows only the trails saved in this browser. Reload the page to try again.');
+  }
+  render();
+  if (map.getSource('trails')) fitAll(false);
+}
+const ready = start();
 }

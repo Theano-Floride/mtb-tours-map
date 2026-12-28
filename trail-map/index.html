@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../theme.css?v=2">
 <style>
-:root{--bg:var(--night);--panel:var(--forest);--line:var(--edge);--ink:var(--bone);--mute:var(--mist);--accent:var(--lichen);--g1:#4cc47c;--g2:#5fa3f7;--g3:#f2606c;--g4:#f2f2f2;--g0:#9aa69d}
+:root{--bg:var(--night);--panel:var(--forest);--line:var(--edge);--ink:var(--bone);--mute:var(--mist);--accent:var(--lichen);--g1:#4cc47c;--g2:#5fa3f7;--g3:#f2606c;--g4:#f2f2f2}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:100%;overflow:hidden}
@@ -29,8 +29,11 @@ aside{border-right:1px solid var(--line);display:flex;flex-direction:column;over
 #drop{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;cursor:pointer;background:var(--panel)}
 #drop.over{border-color:var(--accent)}
 #drop strong{display:block}
-.filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .filters select{font-size:14px;padding:4px 6px}
+#q,#fPlace{grid-column:1/-1}
+#acct a{color:var(--accent)}#acct button{margin-top:8px;font-size:14px;color:var(--ink)}
+button.link{min-height:0;padding:0;border:0;background:none;color:var(--accent);text-decoration:underline}
 #list{list-style:none;margin:0;padding:6px 8px;overflow:auto;flex:1}
 #list li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 8px;border-radius:8px;cursor:pointer}
 #list li:hover{background:var(--panel)}
@@ -101,17 +104,19 @@ dialog label{display:grid;gap:4px;font-size:14px}
     <div>
       <a class="home" href="../">←&nbsp;<span data-site-name>MTB Tours Map</span></a>
       <h1>Trail map</h1>
-      <p class="sub">Upload trails, check the numbers, set the level.</p>
+      <p class="sub">Upload trails and get their numbers and level.</p>
     </div>
     <div id="drop" tabindex="0" role="button" aria-label="Upload trail files">
       <strong>Drop trail files here</strong>
       <span class="sub">or click to choose. Shapefile (.zip, or .shp + .dbf + .prj), GPX, KML, GeoJSON</span>
     </div>
     <input id="file" type="file" multiple hidden accept=".zip,.shp,.dbf,.prj,.cpg,.shx,.gpx,.kml,.geojson,.json">
+    <p class="sub" id="acct" aria-live="polite"></p>
     <div class="filters">
       <input id="q" type="search" placeholder="Search trails" aria-label="Search trails">
       <select id="fLevel" aria-label="Filter by level"></select>
       <select id="fType" aria-label="Filter by type"><option value="">All types</option><option>Downhill</option><option>Climb</option><option>Mixed</option></select>
+      <select id="fPlace" aria-label="Filter by country and region" hidden></select>
     </div>
     <p class="sub" id="summary"></p>
   </div>
@@ -145,13 +150,26 @@ dialog label{display:grid;gap:4px;font-size:14px}
     <div class="row"><button type="button" id="bRecalc">Save and recalculate all</button><button value="close">Close</button></div>
   </form>
 </dialog>
+<dialog id="placeDlg" aria-labelledby="pTitle">
+  <form id="placeForm">
+    <h2 id="pTitle"></h2>
+    <p class="note" id="pNames"></p>
+    <label>Country <select id="pCountry" required></select></label>
+    <label>Region <input id="pRegion" type="text" required maxlength="80" list="pRegions" placeholder="For example Troodos" autocomplete="off"></label>
+    <datalist id="pRegions"></datalist>
+    <p class="note">The tour planner uses the country and region to find trails for a tour. The level is worked out from the slope, and you can correct it.</p>
+    <div class="row"><button class="primary">Add</button><button type="button" id="pCancel">Cancel</button></div>
+  </form>
+</dialog>
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/shp.min.js"></script>
 <script src="lib/togeojson.umd.js"></script>
-<script src="terrain.js"></script>
+<script src="terrain.js?v=2"></script>
 <script src="../config.js?v=4"></script>
 <script>document.querySelector('[data-site-name]').textContent = SITE.name;</script>
+<script src="../lib/supabase.js?v=4"></script>
+<script src="../guide-trails.js?v=1"></script>
 <script src="samples/samples.js"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

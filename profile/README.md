@@ -8,6 +8,7 @@ One account can hold a rider profile, a guide profile or both. A guide sees only
 - `guide.js`: the guide's page; hands the group to `../planner/` through sessionStorage (`mtb-group`)
 - `share.html`, `share.js`: what the guide sees
 - `../access.js`, `../access.css`: guide plans, and the lock on the tour planner and calculator
+- `../guide-trails.js`: a guide's saved trails, shared by the trail map and the tour planner
 - `level-card.js`: the level summary both pages draw
 - `../rider-level/engine.js`: the level estimator, shared with the rider level page
 - `../supabase/migrations/`: tables, access rules and sharing functions
