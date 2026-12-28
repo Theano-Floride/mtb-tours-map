@@ -62,6 +62,7 @@ pre,.scroll{overflow-x:auto}
 <header class="band top tool-only"><div class="wrap">
 <h1>Group tour planner</h1>
 <p>Set the group and the day you want. The planner picks from your trails in that region and times the day. Then add or remove trails as you like.</p>
+<div class="grp" id="first" role="status" hidden><div><b>Add your trails first</b><span>Upload your GPX files in the trail map with their country and region. Then you choose the country and region here, and the tour is built from your trails. Until then this page shows made-up trails.</span></div><a class="btn" href="../trail-map/">Add your trails</a></div>
 <div class="grp" id="grp" hidden><div><b id="grpt"></b><span id="grpn"></span></div><a class="btn" href="../profile/">Change riders</a><button class="btn" id="grpx" type="button">Clear group</button></div>
 <form class="ctl" id="f">
 <label class="own" hidden>Country<select id="country"></select></label>
@@ -79,7 +80,7 @@ pre,.scroll{overflow-x:auto}
 <div class="opts" id="opts" role="group" aria-label="Suggested tours"></div>
 <div class="stats" id="stats"></div>
 <div class="fig" id="fig"><svg id="prof" role="img" aria-label="Elevation profile of the selected tour"></svg></div>
-<div class="imp not-in-sample"><p class="note" id="src" role="status"></p><a class="btn" id="toMap" href="../trail-map/" hidden>Add your trails</a></div>
+<div class="imp not-in-sample"><p class="note" id="src" role="status"></p><a class="btn" id="toMap" href="../trail-map/" hidden>Add more trails</a></div>
 <div class="grid" style="margin-top:28px">
 <section><h2>Day schedule</h2><ol class="sched" id="sched"></ol>
 <div class="edit"><label>Add a trail to this plan<select id="add"></select></label><button class="btn" id="undo" type="button" hidden>Undo my changes</button></div><p class="note" id="editmsg" role="status"></p></section>
@@ -268,9 +269,8 @@ async function openTrails(connection){
   db=connection;$('src').textContent='Opening your trails…';
   try{saved=await loadGuideTrails(db,'id,name,country,region,level,type,first:coords->0,last:coords->-1,startEle:stats->startEle,endEle:stats->endEle,distance:stats->distance,downDist:stats->downDist,ascent:stats->ascent,maxEle:stats->maxEle,descent:stats->descent')}
   catch(e){$('src').textContent='We couldn’t open your trails, so this is a sample with made-up trails. Reload the page to try again.';return}
+  if(!saved.length){$('first').hidden=false;$('src').textContent='Sample with made-up trails.';return}
   $('toMap').hidden=false;
-  if(!saved.length){$('src').textContent='You have no saved trails yet, so this is a sample with made-up trails. Add yours in the trail map, with their country and region, and plan with them here.';return}
-  $('toMap').textContent='Add more trails';
   let last=[];try{last=JSON.parse(localStorage.getItem(PLACE))||[]}catch(e){}
   const at=saved.find(t=>t.country===last[0]&&t.region===last[1])||saved[0];usePlace(at.country,at.region)}
 function table(){$('tt').tBodies[0].innerHTML=T.filter(t=>t.k!=='lift').map(t=>`<tr><td><input type="checkbox" data-use="${esc(t.id)}" aria-label="Use ${esc(t.name)}"${skipped.has(t.id)?'':' checked'}></td><td>${esc(t.name)}</td><td>${t.k==='climb'?'Climb':'Descent'}</td><td>${esc(cap(N[t.a].n))} to ${esc(N[t.b].n)}</td><td class="n">${f1(t.d)}</td><td class="n">${t.up}</td><td class="n">${t.dn}</td><td><select data-id="${esc(t.id)}" aria-label="Level of ${esc(t.name)}">${LV.slice(1).map((n,i)=>`<option value="${i+1}"${t.lv===i+1?' selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('')}
