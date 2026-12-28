@@ -68,10 +68,11 @@ function drawPlan(box, db, plan) {
 // which hides everything marked .tool-only, and has an empty #gate to explain why.
 // This lock lives in the browser: it keeps the tools for guides who pay, but the page's
 // code is public, so never put anything secret behind it.
+// `onOpen` gets the database connection once the guide is let in.
 // With ?sample in the address anyone can look around, with made-up data and nothing saved.
 const isSample = new URLSearchParams(location.search).has('sample');
 
-async function guardTool(toolName, sampleNote) {
+async function guardTool(toolName, sampleNote, onOpen = () => {}) {
   const gate = document.getElementById('gate');
   const link = (href, text, quiet) => Object.assign(planNode('a', `plan-button${quiet ? ' quiet' : ''}`, text), { href });
   const explain = (text, ...rest) => gate.replaceChildren(planNode('h1', '', toolName), planNode('p', '', text), ...rest);
@@ -86,7 +87,9 @@ async function guardTool(toolName, sampleNote) {
     const plan = session && await loadPlan(db);
     if (plan?.unlocked) {
       document.documentElement.classList.remove('locked');
-      return gate.remove();
+      gate.remove();
+      onOpen(db);
+      return;
     }
     const offer = 'The tour planner and tour calculator are for guides with a plan. One plan unlocks both.';
     if (plan) {
@@ -101,7 +104,7 @@ async function guardTool(toolName, sampleNote) {
   } catch {
     const retry = planNode('button', 'plan-button', 'Try again');
     retry.type = 'button';
-    retry.onclick = () => guardTool(toolName, sampleNote);
+    retry.onclick = () => guardTool(toolName, sampleNote, onOpen);
     explain('We couldn’t check your access. Check your connection.', retry);
   }
 }

@@ -37,10 +37,13 @@ input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border
 .dot{width:12px;height:12px;display:inline-block;border-radius:50%}.dot.sq{border-radius:2px;transform:rotate(45deg);width:10px;height:10px}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start}
 th{font-size:13px;color:var(--mut);font-weight:600}td.n{text-align:end;white-space:nowrap}
-td select{background:var(--card);color:var(--ink);border-color:var(--line);min-height:38px;padding:4px 6px;font-size:15px}
+td select{min-width:8.6em;background:var(--card);color:var(--ink);border-color:var(--line);min-height:38px;padding:4px 6px;font-size:15px}
 .note{font-size:14px;color:var(--mut)}.imp{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px}.imp .note{flex:1 1 280px;margin:0}
 [hidden]{display:none!important}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}.btn input{position:absolute;opacity:0;width:1px;height:1px}.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}.empty{padding:30px;text-align:center;color:var(--mut)}
+.sched .tools{display:flex;gap:6px;margin-top:6px}.sched .tools button{font:500 14px Barlow,sans-serif;min-height:36px;min-width:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.sched .tools button:disabled{opacity:.35;cursor:default}
+.edit{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:16px}.edit label{display:grid;gap:4px;flex:1 1 240px;font-size:14px;color:var(--mist)}
+td input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc)}
 .ass ol{padding-inline-start:20px;max-width:80ch}.ass li{margin-bottom:6px}.ass li b{color:var(--acc)}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
@@ -58,10 +61,11 @@ pre,.scroll{overflow-x:auto}
 
 <header class="band top tool-only"><div class="wrap">
 <h1>Group tour planner</h1>
-<p>Set the group and the day you want. The planner links graded trails into loops from your start and times the day.</p>
+<p>Set the group and the day you want. The planner picks from your trails in that region and times the day. Then add or remove trails as you like.</p>
 <div class="grp" id="grp" hidden><div><b id="grpt"></b><span id="grpn"></span></div><a class="btn" href="../profile/">Change riders</a><button class="btn" id="grpx" type="button">Clear group</button></div>
 <form class="ctl" id="f">
-<label id="areal" hidden>Area<select id="area"></select></label>
+<label class="own" hidden>Country<select id="country"></select></label>
+<label class="own" hidden>Region<select id="region"></select></label>
 <label>Group level<select id="lv"><option value="1">Beginner</option><option value="2">Intermediate</option><option value="3" selected>Advanced</option><option value="4">Expert</option></select></label>
 <label>Climbing pace<select id="cv"><option value="0">Same as group level</option><option value="1">Beginner</option><option value="2">Intermediate</option><option value="3">Advanced</option><option value="4">Expert</option></select></label>
 <label>Downhill target (km)<input id="dh" type="number" min="0" step="0.5" value="14"></label>
@@ -69,35 +73,37 @@ pre,.scroll{overflow-x:auto}
 <label>Start time<input id="st" type="time" value="09:00"></label>
 <label>Start and finish<select id="base"></select></label>
 <label class="chk" id="liftl"><input id="lift" type="checkbox"> Gondola allowed</label>
+<label class="chk own" hidden><input id="van" type="checkbox"> Shuttle van available</label>
 </form></div></header>
 <main class="band tool-only"><div class="wrap">
 <div class="opts" id="opts" role="group" aria-label="Suggested tours"></div>
 <div class="stats" id="stats"></div>
 <div class="fig" id="fig"><svg id="prof" role="img" aria-label="Elevation profile of the selected tour"></svg></div>
-<div class="imp not-in-sample"><p class="note" id="src">Sample trail network and timing figures are made up for the prototype.</p><button class="btn" id="mine" type="button" hidden>Use my trail map</button><label class="btn">Load trail library<input id="file" type="file" accept=".json,application/json"></label><button class="btn" id="reset" type="button" hidden>Back to sample trails</button></div><p class="note" id="impmsg" role="status"></p>
+<div class="imp not-in-sample"><p class="note" id="src" role="status"></p><a class="btn" id="toMap" href="../trail-map/" hidden>Add your trails</a></div>
 <div class="grid" style="margin-top:28px">
-<section><h2>Day schedule</h2><ol class="sched" id="sched"></ol></section>
-<section><h2>Trail library</h2><p class="note" style="margin-top:-6px">Change a trail's level and the plan updates.</p><div class="scroll"><table class="stack" id="tt"><thead><tr><th>Trail</th><th>Type</th><th>Route</th><th>km</th><th>Up m</th><th>Down m</th><th>Level</th></tr></thead><tbody></tbody></table></div></section>
+<section><h2>Day schedule</h2><ol class="sched" id="sched"></ol>
+<div class="edit"><label>Add a trail to this plan<select id="add"></select></label><button class="btn" id="undo" type="button" hidden>Undo my changes</button></div><p class="note" id="editmsg" role="status"></p></section>
+<section><h2>Trail library</h2><p class="note" style="margin-top:-6px">Untick a trail to keep it out of the suggestions. <span class="own" hidden>A level you change here also changes in your trail map.</span></p><div class="scroll"><table class="stack" id="tt"><thead><tr><th>Use</th><th>Trail</th><th>Type</th><th>Route</th><th>km</th><th>Up m</th><th>Down m</th><th>Level</th></tr></thead><tbody></tbody></table></div></section>
 </div>
 <section class="ass not-in-sample" style="margin-top:36px"><h2>Guesses to confirm</h2><ol>
-<li><b>Levels.</b> Four levels, Beginner to Expert, the same as the trail map. A group rides descents up to its own level and finds descents two levels below too easy.</li>
+<li><b>Levels.</b> Four levels, Beginner to Expert, the same as the trail map. The planner suggests trails up to the group's own level, climbs too, and finds descents two levels below too easy.</li>
 <li><b>Climbing pace.</b> 300, 400, 500 and 600 m per hour by climbing pace, Beginner to Expert, plus 15 km/h on the flat part of a climb.</li>
 <li><b>Descending pace.</b> 7, 10, 12 and 15 km/h by group level, about 12% slower on a trail at the group's own level.</li>
 <li><b>Stops.</b> 10 minutes to regroup after each descent, a 45 minute lunch at the first stop after noon, and 10% of riding time as a buffer for flats and mechanicals.</li>
-<li><b>Loops.</b> Every tour starts and ends at the chosen place, uses at most 8 trails, and rides any trail at most twice. The gondola takes 20 minutes and its climb does not count.</li>
+<li><b>Loops.</b> Every tour starts and ends at the chosen place, uses at most 8 trails, and rides any trail at most twice. The gondola takes 20 minutes and its climb does not count. Trail ends within 150 m of each other count as one place. Trails that end near their start, and Downhill or Mixed trails with more descent than climbing, count as descents and are ridden in the drawn direction.</li>
 <li><b>Ranking.</b> Closest to both targets first, with small penalties for repeated trails and descents that are too easy.</li>
-<li><b>Loaded libraries.</b> Trail ends within 150 m of each other count as one junction, numbered from the lowest. The lowest junction with two or more trails is the default start. Downhill and Mixed trails with more descent than climbing count as descents, ridden in the drawn direction. Trails without a level are left out of descents and kept as climbs. Junctions within 8 km of each other count as one area.</li>
+<li><b>Getting between trails.</b> When no saved trail joins two others, the planner adds a road ride: 1.3 times the straight line, or longer so that it climbs no steeper than 8%. It suggests these up to 8 km in a straight line, and their climbing counts. With a shuttle van, drives of up to 40 km replace the long or uphill ones: 1.5 times the straight line at 30 km/h, plus 10 minutes to load. Check the real road before you ride.</li>
 <li><b>Riders from your list.</b> The group level is the lowest descending level in the group, and the climbing pace is its lowest climbing level. You can change both.</li>
 </ol></section>
 </div></main>
 <script src="../config.js?v=4"></script>
 <script>document.querySelector('[data-site-name]').textContent = SITE.name;</script>
 <script src="../lib/supabase.js?v=4"></script>
-<script src="../access.js?v=1"></script>
-<script>guardTool('Tour planner', 'Change the group, the targets or a trail’s level and see the plan change.');</script>
+<script src="../access.js?v=2"></script>
+<script src="../guide-trails.js?v=1"></script>
 <script>
 {
-let N={V:{n:'Village',e:600},C:{n:'Chapel',e:900},S:{n:'Saddle',e:1250},R:{n:'Ridge',e:1550},L:{n:'Lake',e:1050},T:{n:'Gondola top',e:1800}};
+let N={V:{n:'Village',e:600,p:[0,0]},C:{n:'Chapel',e:900,p:[.015,.006]},S:{n:'Saddle',e:1250,p:[.024,.014]},R:{n:'Ridge',e:1550,p:[.034,.024]},L:{n:'Lake',e:1050,p:[.012,.02]},T:{n:'Gondola top',e:1800,p:[.04,.03]}};
 const LV=['','Beginner','Intermediate','Advanced','Expert'];
 const SAMPLE=[
 {id:'c1',name:'Chapel road',k:'climb',a:'V',b:'C',lv:1,d:4.2,up:300,dn:0},
@@ -117,116 +123,177 @@ const SAMPLE=[
 {id:'d5',name:'Chapel chute',k:'descent',a:'C',b:'V',lv:4,d:2.0,up:0,dn:300},
 {id:'d9',name:'Meadow roll',k:'descent',a:'C',b:'V',lv:1,d:3.5,up:0,dn:300}];
 const CR=[0,300,400,500,600],DS=[0,7,10,12,15];
-let T=SAMPLE,BASE='V',SRC='sample',AREA='';const SAMPLE_N=N;
+let T=SAMPLE,BASE='V',SRC='sample';const SAMPLE_N=N;
 const $=id=>document.getElementById(id);
 const col=l=>`var(--g${l})`;
 const badge=l=>`<span class="badge"><span class="dot${l>=4?' sq':''}" style="background:${col(l)}"></span>${LV[l]}</span>`;
 const f1=x=>x.toFixed(1),fm=x=>Math.round(x).toLocaleString('en');
 let tours=[],sel=0;
-function totals(p){let dh=0,cl=0,km=0;for(const t of p){km+=t.d;if(t.k==='descent')dh+=t.dh??t.d;if(t.k!=='lift')cl+=t.up}return{dh,cl,km}}
-function plan(g,dh,cl,lift){
-  const out=new Map(),used={};const path=[];
-  const dfs=node=>{
-    if(node===BASE&&path.some(t=>t.k==='descent')){
-      const s=totals(path);let rep=0,easy=0;const seen={};
-      for(const t of path){if(seen[t.id])rep++;seen[t.id]=1;if(t.k==='descent'&&t.lv<g-1)easy++}
-      const sc=Math.abs(s.dh-dh)/Math.max(dh,1)+Math.abs(s.cl-cl)/Math.max(cl,200)+.15*easy+.1*rep+.01*path.length;
-      const key=path.map(t=>t.id).join('>');if(!out.has(key))out.set(key,{p:[...path],sc,...s});
-    }
-    if(path.length>=8)return;const s=totals(path);if(s.dh>dh*1.4+2||s.cl>cl*1.4+200)return;
-    for(const t of T){if(t.a!==node)continue;if(t.k==='lift'&&!lift)continue;if(t.k==='descent'&&t.lv>g)continue;if((used[t.id]||0)>=2)continue;
-      used[t.id]=(used[t.id]||0)+1;path.push(t);dfs(t.b);path.pop();used[t.id]--}
-  };dfs(BASE);
-  const all=[...out.values()].sort((a,b)=>a.sc-b.sc),pick=[];
-  for(const x of all){const ds=x.p.filter(t=>t.k==='descent').map(t=>t.id).sort().join();if(pick.some(y=>y.ds===ds))continue;x.ds=ds;pick.push(x);if(pick.length===3)break}
-  return pick}
-function segMin(t,g,c){if(t.k==='lift')return 20;if(t.k==='climb')return(t.d/15+t.up/CR[c])*60;
-  const fac=Math.min(1.2,Math.max(.6,1-.12*(t.lv-g+1)));return(t.d/(DS[g]*fac)+t.up/CR[c])*60}
+// The guide's own version of a suggested tour, as trail ids in riding order. It stays until they undo it.
+let own=null;const skipped=new Set();
+function totals(p){let dh=0,cl=0,km=0;for(const t of p){km+=t.d;if(t.k==='descent')dh+=t.dh??t.d;if(!isDrive(t))cl+=t.up}return{dh,cl,km}}
+const isDrive=t=>t.k==='lift'||t.k==='van',isLink=t=>t.k==='road'||t.k==='van';
+// How to get from one place to another when no saved trail joins them.
+function linkTo(a,b,van){
+  const far=hav(N[a].p,N[b].p)/1000,up=Math.max(0,Math.round(N[b].e-N[a].e)),dn=Math.max(0,Math.round(N[a].e-N[b].e));
+  if(van&&(far>2||up>60)){const d=far*1.5;return{id:`van:${a}:${b}`,k:'van',name:`Drive to ${N[b].n}`,a,b,far,d,up,dn,min:10+d*2}}
+  return{id:`road:${a}:${b}`,k:'road',name:`Ride to ${N[b].n}`,a,b,far,d:Math.max(far*1.3,up/80),up,dn}}
+// Joins trails in the given order into a tour that starts and ends at the chosen place.
+function join(trails,van){
+  const p=[];let at=BASE;
+  for(const t of trails){if(t.a!==at)p.push(linkTo(at,t.a,van));p.push(t);at=t.b}
+  if(at!==BASE)p.push(linkTo(at,BASE,van));
+  return p}
+// Builds tours one trail at a time and keeps the most promising ones at each step.
+const KEEP=400;
+function plan(g,dh,cl,lift,van){
+  const usable=T.filter(t=>!skipped.has(t.id)&&t.lv<=g&&(t.k!=='lift'||lift)),links=new Map();
+  const link=(a,b)=>{const key=a+'>'+b;if(!links.has(key)){const l=linkTo(a,b,van);links.set(key,l.far<=(l.k==='van'?40:8)?l:null)}return links.get(key)};
+  const score=s=>Math.abs(s.dh-dh)/Math.max(dh,1)+Math.abs(s.cl-cl)/Math.max(cl,200)+.15*s.easy+.1*s.rep+.01*s.p.length+.3*s.links;
+  const step=(s,t)=>{const again=s.p.filter(x=>x.id===t.id).length;return{p:[...s.p,t],at:t.b,
+    dh:s.dh+(t.k==='descent'?t.dh??t.d:0),cl:s.cl+(isDrive(t)?0:t.up),km:s.km+t.d,rep:s.rep+(again?1:0),links:s.links+(isLink(t)?1:0),
+    easy:s.easy+(t.k==='descent'&&t.lv<g-1?1:0),ds:t.k==='descent'?[...s.ds,t.id].sort():s.ds,n:s.n+(isLink(t)?0:1)}};
+  const best=new Map();
+  const finish=s=>{
+    if(!s.ds.length)return;
+    if(s.at!==BASE){const home=link(s.at,BASE);if(!home)return;s=step(s,home)}
+    s.sc=score(s);const key=s.ds.join();if(!best.has(key)||best.get(key).sc>s.sc)best.set(key,s)};
+  let open=[{p:[],at:BASE,dh:0,cl:0,km:0,rep:0,links:0,easy:0,ds:[],n:0}];
+  for(let n=0;n<8&&open.length;n++){
+    const next=new Map();
+    for(const s of open){
+      if(s.dh>dh*1.4+2||s.cl>cl*1.4+200)continue;
+      for(const t of usable){
+        if(s.p.filter(x=>x.id===t.id).length>=2)continue;
+        let from=s;
+        if(t.a!==s.at){if(t.k!=='descent')continue;const l=link(s.at,t.a);if(!l)continue;from=step(s,l)}
+        const to=step(from,t);finish(to);to.sc=score(to);
+        const key=to.at+'|'+to.p.filter(x=>!isLink(x)).map(x=>x.id).sort().join();
+        if(!next.has(key)||next.get(key).sc>to.sc)next.set(key,to)}}
+    open=[...next.values()].sort((a,b)=>a.sc-b.sc).slice(0,KEEP)}
+  return[...best.values()].sort((a,b)=>a.sc-b.sc).slice(0,3)}
+function segMin(t,g,c){if(t.k==='lift')return 20;if(t.k==='van')return t.min;if(t.k==='climb'||t.k==='road')return(t.d/15+t.up/CR[c])*60;
+  const fac=Math.min(1.2,Math.max(.6,1-.12*(t.lv-g+1)));const down=Math.min(t.dh??t.d,t.d);return(down/(DS[g]*fac)+(t.d-down)/15+t.up/CR[c])*60}
 const clk=m=>{m=Math.round(m);const h=Math.floor(m/60)%24,mm=m%60;return`${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`};
+const KIND={lift:'Gondola',climb:'Climb',descent:'Descent',road:'By bike on roads or tracks',van:'Shuttle van'};
 function schedule(tour,g,c,start){
   const items=[];let m=start,ride=0,lunch=false;
-  tour.p.forEach((t,i)=>{
+  let at=-1;tour.p.forEach((t,i)=>{
+    if(!isLink(t))at++;
     const dur=segMin(t,g,c);const last=i===tour.p.length-1;
     if(!lunch&&m>=12*60&&i>0){items.push({m,brk:1,title:`Lunch at ${N[t.a].n}`,sub:'45 min'});m+=45;lunch=true}
-    const kind=t.k==='lift'?'Gondola':t.k==='climb'?'Climb':'Descent';
-    items.push({m,title:t.name,lv:t.k==='descent'?t.lv:0,sub:`${kind} · ${N[t.a].n} to ${N[t.b].n} · ${f1(t.d)} km · +${t.up} m / −${t.dn} m · ${Math.round(dur)} min`});
-    m+=dur;if(t.k!=='lift')ride+=dur;
+    const kind=KIND[t.k];
+    if(isLink(t))items.push({m,title:t.name,brk:1,sub:`${KIND[t.k]} · about ${f1(t.d)} km${t.k==='road'?` · +${fm(t.up)} m / −${fm(t.dn)} m`:''} · ${Math.round(dur)} min · estimate, not a saved trail`});
+    else items.push({m,title:t.name,at,over:t.lv>g,lv:t.k==='lift'?0:t.lv,sub:`${kind} · ${N[t.a].n} to ${N[t.b].n} · ${f1(t.d)} km · +${t.up} m / −${t.dn} m · ${Math.round(dur)} min`});
+    m+=dur;if(!isDrive(t))ride+=dur;
     if(t.k==='descent'&&!last){items.push({m,brk:1,title:'Regroup',sub:'10 min'});m+=10}});
   const buf=ride*.1;items.push({m,brk:1,title:'Buffer for flats and mechanicals',sub:`${Math.round(buf)} min`});m+=buf;
-  items.push({m,title:`Back at ${N[BASE].n}`,sub:`${Math.floor(ride/60)} h ${Math.round(ride%60)} min of riding`});
+  items.push({m,title:`Back at ${N[BASE].n}`,sub:`${Math.floor(Math.round(ride)/60)} h ${Math.round(ride)%60} min of riding`});
   return{items,end:m}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function draw(){
   const s=$('prof'),W=s.clientWidth,H=s.clientHeight,tour=tours[sel];
   if(!tour){s.innerHTML='';return}
-  const pts=[{x:0,y:N[BASE].e,n:BASE}];let x=0;for(const t of tour.p){x+=t.d;pts.push({x,y:N[t.b].e,t,n:t.b})}
+  const pts=[{x:0,y:N[BASE].e,n:BASE}];let x=0;for(const t of tour.p){if(t.top)pts.push({x:x+t.d-t.dh,y:t.top,t});x+=t.d;pts.push({x,y:N[t.b].e,t,n:t.b})}
   const ys=pts.map(p=>p.y),y0=Math.floor((Math.min(...ys)-100)/250)*250,y1=Math.ceil((Math.max(...ys)+100)/250)*250,xm=Math.max(x,1);
   const L=W<520?40:54,R=16,TP=28,B=30,sx=v=>L+v/xm*(W-L-R),sy=v=>TP+(1-(v-y0)/(y1-y0))*(H-TP-B);
   let h='';for(let v=y0;v<=y1;v+=250){h+=`<line x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--line)"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}${W<520?'':' m'}</text>`}
   const step=xm>40?10:5;for(let v=0;v<=xm;v+=step)h+=`<text x="${sx(v)}" y="${H-10}" text-anchor="middle" font-size="12" fill="var(--mut)">${v} km</text>`;
   h+=`<path d="M${sx(0)},${sy(y0)}${pts.map(p=>`L${sx(p.x)},${sy(p.y)}`).join('')}L${sx(xm)},${sy(y0)}Z" fill="var(--climb)" opacity=".14"/>`;
   for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],t=b.t;
-    const c=t.k==='descent'?col(t.lv):t.k==='lift'?'var(--acc)':'var(--climb)';
-    h+=`<line x1="${sx(a.x)}" y1="${sy(a.y)}" x2="${sx(b.x)}" y2="${sy(b.y)}" stroke="${c}" stroke-width="${t.k==='descent'?5:3}" stroke-linecap="round"${t.k==='lift'?' stroke-dasharray="5 5"':''}/>`}
-  let lx=-99;pts.forEach(p=>{const X=sx(p.x);h+=`<circle cx="${X}" cy="${sy(p.y)}" r="4" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`;
-    if(X-lx>70&&W>=380){h+=`<text x="${Math.min(Math.max(X,L+20),W-R-30)}" y="${sy(p.y)-10}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(N[p.n].n)}</text>`;lx=X}});
+    const c=t.k==='descent'?col(t.lv):isDrive(t)?'var(--acc)':'var(--climb)';
+    h+=`<line x1="${sx(a.x)}" y1="${sy(a.y)}" x2="${sx(b.x)}" y2="${sy(b.y)}" stroke="${c}" stroke-width="${t.k==='descent'?5:3}" stroke-linecap="round"${isDrive(t)||isLink(t)?' stroke-dasharray="5 5"':''}/>`}
+  let end=-99;pts.filter(p=>p.n).forEach(p=>{const X=sx(p.x),label=N[p.n].s||N[p.n].n,half=label.length*3.4;h+=`<circle cx="${X}" cy="${sy(p.y)}" r="4" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`;
+    const at=Math.min(Math.max(X,L+half),W-6-half);if(at-half>end+8&&W>=380){h+=`<text x="${at}" y="${sy(p.y)-10}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(label)}</text>`;end=at+half}});
   s.innerHTML=h}
 const ro=new ResizeObserver(draw);ro.observe($('prof'));
 function show(){
   const g=+$('lv').value,dh=+$('dh').value||0,cl=+$('cl').value||0,[hh,mi]=($('st').value||'09:00').split(':').map(Number);
-  $('opts').innerHTML=tours.map((t,i)=>`<button class="opt" data-i="${i}" aria-pressed="${i===sel}">Option ${'ABC'[i]}: ${f1(t.dh)} km down · ${fm(t.cl)} m up</button>`).join('');
+  $('opts').innerHTML=tours.map((t,i)=>`<button class="opt" data-i="${i}" aria-pressed="${i===sel}">${t.own?'Your version':`Option ${'ABC'[i]}`}: ${f1(t.dh)} km down · ${fm(t.cl)} m up</button>`).join('');
   const t=tours[sel];
-  if(!t){$('stats').innerHTML='';$('sched').innerHTML='<li class="empty">No loop fits this group. Allow the gondola, lower the targets, or regrade a trail.</li>';draw();return}
+  const riding=t?t.p.filter(x=>!isLink(x)):[];
+  $('undo').hidden=!own;
+  $('add').innerHTML='<option value="">Choose a trail</option>'+T.filter(x=>x.k!=='lift').sort((x,y)=>(x.lv>g)-(y.lv>g)||x.name.localeCompare(y.name)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${x.k==='climb'?'Climb':'Descent'}, ${LV[x.lv]}, ${f1(x.d)} km${x.lv>g?' · above the group’s level':''}${riding.includes(x)?' · already in the plan':''}</option>`).join('');
+  if(!t){$('stats').innerHTML='';$('sched').innerHTML=`<li class="empty">No tour fits this group. ${SRC==='own'?'Allow a shuttle van, change the start, or add a trail below.':'Allow the gondola, lower the targets, or change a trail’s level.'}</li>`;draw();return}
   const sc=schedule(t,g,+$('cv').value||g,hh*60+mi),off=(v,tg,u)=>{const d=v-tg;return Math.abs(d)/Math.max(tg,1)>.15?`<span class="off">${d>0?'+':'−'}${u==='km'?f1(Math.abs(d)):fm(Math.abs(d))} ${u} vs target</span>`:'on target'};
   $('stats').innerHTML=`<div class="stat"><b>${f1(t.dh)} km</b><span>downhill · ${off(t.dh,dh,'km')}</span></div><div class="stat"><b>${fm(t.cl)} m</b><span>climbing · ${off(t.cl,cl,'m')}</span></div><div class="stat"><b>${f1(t.km)} km</b><span>total distance</span></div><div class="stat"><b>${clk(sc.end)}</b><span>back at ${esc(N[BASE].n)}</span></div>`;
-  $('sched').innerHTML=sc.items.map(it=>`<li class="${it.brk?'brk':''}"><time>${clk(it.m)}</time><div><strong>${esc(it.title)}</strong>${it.lv?badge(it.lv):''}<small>${esc(it.sub)}</small></div></li>`).join('');
+  $('sched').innerHTML=sc.items.map(it=>`<li class="${it.brk?'brk':''}"><time>${clk(it.m)}</time><div><strong>${esc(it.title)}</strong>${it.lv?badge(it.lv):''}<small>${it.over?'<span class="off">Above the group’s level</span> · ':''}${esc(it.sub)}</small>${it.at==null?'':`<div class="tools"><button type="button" data-act="up" data-at="${it.at}" aria-label="Ride ${esc(it.title)} earlier"${it.at?'':' disabled'}>↑</button><button type="button" data-act="down" data-at="${it.at}" aria-label="Ride ${esc(it.title)} later"${it.at<riding.length-1?'':' disabled'}>↓</button><button type="button" data-act="remove" data-at="${it.at}" aria-label="Remove ${esc(it.title)}">Remove</button></div>`}</div></li>`).join('');
   draw()}
-function run(){$('liftl').hidden=!T.some(t=>t.k==='lift');tours=plan(+$('lv').value,+$('dh').value||0,+$('cl').value||0,$('lift').checked);sel=0;show()}
+function run(){
+  $('liftl').hidden=!T.some(t=>t.k==='lift');
+  const onOwn=own&&(!tours.length||tours[sel]?.own);
+  tours=plan(+$('lv').value,+$('dh').value||0,+$('cl').value||0,$('lift').checked,$('van').checked);sel=0;
+  if(own){const p=join(own.map(id=>T.find(t=>t.id===id)),$('van').checked);tours.push({p,own:true,...totals(p)});if(onOwn)sel=tours.length-1}
+  show()}
+// Changes the selected tour. A suggestion stays as it was, and the change becomes "Your version".
+function edit(change,msg){
+  const ids=(tours[sel]?.p??[]).filter(t=>!isLink(t)).map(t=>t.id);change(ids);
+  own=ids;tours=[{own:true}];sel=0;run();$('editmsg').textContent=msg}
+// Puts a new trail where it adds the least road between trails.
+function bestSpot(ids,id){
+  const van=$('van').checked,cost=at=>{const list=ids.slice();list.splice(at,0,id);return join(list.map(x=>T.find(t=>t.id===x)),van).filter(isLink).reduce((n,l)=>n+l.d+l.up/80,0)};
+  let best=ids.length;for(let at=ids.length-1;at>=0;at--)if(cost(at)<cost(best)-.01)best=at;return best}
 const hav=(a,b)=>{const r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,x=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
 const LVID={beginner:1,intermediate:2,advanced:3,expert:4};
-function fromLibrary(j){
-  const src=(j&&Array.isArray(j.trails))?j.trails:null;if(!src)throw new Error('no trails list in it');
-  const ok=src.filter(t=>t&&Array.isArray(t.coords)&&t.coords.length>1&&t.stats&&Number.isFinite(+t.stats.distance));
-  if(!ok.length)throw new Error('none of its trails have coordinates and stats');
-  const nodes=[];const near=(pt,e,label)=>{let n=nodes.find(n=>hav(n.p,pt)<150);if(!n){n={id:'n'+nodes.length,p:pt,es:[],n:label,deg:0};nodes.push(n)}if(Number.isFinite(+e))n.es.push(+e);n.deg++;return n.id};
-  let unset=0;const out=ok.map((t,i)=>{const s=t.stats,c=t.coords,name=String(t.name||'Trail '+(i+1));
-    const a=near(c[0],s.startEle,'Start of '+name),b=near(c[c.length-1],s.endEle,'End of '+name);
-    const lv=LVID[t.level]||0;const desc=t.type==='Downhill'||(t.type!=='Climb'&&+s.descent>+s.ascent);
-    if(desc&&!lv)unset++;
-    return{id:'x'+i+'_'+String(t.id||''),name,k:desc&&lv?'descent':'climb',ds:desc,a,b,lv,d:+s.distance/1000,dh:(+s.downDist||+s.distance)/1000,up:Math.round(+s.ascent||0),dn:Math.round(+s.descent||0)}});
-  nodes.forEach(n=>n.e=n.es.length?n.es.reduce((x,y)=>x+y,0)/n.es.length:0);const N2={};nodes.slice().sort((x,y)=>x.e-y.e).forEach((n,i)=>{N2[n.id]={n:`Junction ${i+1} (${Math.round(n.e)} m)`,e:n.e,deg:n.deg,p:n.p}});
-  return{T:out,N:N2,msg:`Loaded ${out.length} trails and found ${nodes.length} junctions.`+(unset?` ${unset} downhill trail${unset>1?'s have':' has'} no level yet, so ${unset>1?'they are':'it is'} not used as a descent. Set the level below.`:'')}}
-// Groups junctions that are close together or joined by a trail, and names each group after its longest trail.
-function findAreas(){
-  const ids=Object.keys(N).filter(id=>N[id].p),up=Object.fromEntries(ids.map(id=>[id,id])),top=id=>up[id]===id?id:(up[id]=top(up[id]));
-  if(!ids.length)return[];
-  ids.forEach((a,i)=>ids.slice(i+1).forEach(b=>{if(hav(N[a].p,N[b].p)<8000)up[top(a)]=top(b)}));
-  for(const t of T)if(up[t.a]&&up[t.b])up[top(t.a)]=top(t.b);
-  const by={};for(const t of T)(by[top(t.a)]??=[]).push(t);
-  return Object.entries(by).map(([root,ts])=>({id:root,ids:ids.filter(id=>top(id)===root),n:ts.length,name:ts.reduce((x,y)=>y.d>x.d?y:x).name})).sort((x,y)=>y.n-x.n)}
-let areas=[];const inArea=id=>areas.length<2||areas.find(a=>a.id===AREA).ids.includes(id);
-function use(t,n,src,msg){T=t;N=n;SRC=src;
-  areas=findAreas();if(!areas.some(a=>a.id===AREA))AREA=areas[0]?.id||'';
-  $('areal').hidden=areas.length<2;$('area').innerHTML=areas.map(a=>`<option value="${esc(a.id)}"${a.id===AREA?' selected':''}>Around ${esc(a.name)} (${a.n} ${a.n===1?'trail':'trails'})</option>`).join('');
-  const ids=Object.keys(N).filter(inArea),best=ids.slice().sort((a,b)=>((N[b].deg||0)>1)-((N[a].deg||0)>1)||N[a].e-N[b].e)[0];
-  BASE=src==='sample'?'V':(ids.includes(BASE)?BASE:best);
-  $('base').innerHTML=ids.map(id=>`<option value="${esc(id)}"${id===BASE?' selected':''}>${esc(N[id].n)}</option>`).join('');
-  $('src').textContent=src==='sample'?'Sample trail network and timing figures are made up for the prototype.':'Using your trail library. Timing figures are still guesses.';
-  $('reset').hidden=src==='sample';$('impmsg').textContent=msg||'';save();table();run()}
-function save(){if(isSample)return;try{if(SRC==='lib')localStorage.setItem('mtb-planner-lib',JSON.stringify({T,N}));else localStorage.setItem('mtb-grades',JSON.stringify(Object.fromEntries(SAMPLE.map(t=>[t.id,t.lv]))))}catch(e){}}
-function load(){if(isSample)return use(SAMPLE,SAMPLE_N,'sample','');let lib=null;try{lib=JSON.parse(localStorage.getItem('mtb-planner-lib')||'null');const g=JSON.parse(localStorage.getItem('mtb-grades')||'{}');SAMPLE.forEach(t=>{if(g[t.id])t.lv=Math.min(4,+g[t.id])})}catch(e){}
-  if(lib&&Array.isArray(lib.T)&&lib.N)use(lib.T,lib.N,'lib','');else use(SAMPLE,SAMPLE_N,'sample','')}
-function table(){$('tt').tBodies[0].innerHTML=T.filter(t=>t.k!=='lift'&&inArea(t.a)).map(t=>`<tr><td>${esc(t.name)}</td><td>${t.k==='climb'?'Climb':'Descent'}</td><td>${esc(N[t.a].n)} to ${esc(N[t.b].n)}</td><td class="n">${f1(t.d)}</td><td class="n">${t.up}</td><td class="n">${t.dn}</td><td><select data-id="${esc(t.id)}" aria-label="Level of ${esc(t.name)}">${t.lv?'':'<option value="0" selected>Not set</option>'}${LV.slice(1).map((n,i)=>`<option value="${i+1}"${t.lv===i+1?' selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('')}
-$('f').addEventListener('input',run);$('f').addEventListener('submit',e=>e.preventDefault());
+// Turns saved trails into the network the planner searches.
+function network(list){
+  const nodes=[];const near=(pt,e,label)=>{let n=nodes.find(n=>hav(n.p,pt)<150);if(!n){n={id:'n'+nodes.length,p:pt,es:[],n:label,deg:0};nodes.push(n)}n.es.push(+e);n.deg++;return n.id};
+  const out=list.map(t=>{
+    const a=near(t.first,t.startEle,'start of '+t.name),b=near(t.last,t.endEle,'end of '+t.name);
+    const desc=t.type==='Downhill'||(t.type!=='Climb'&&(a===b||+t.descent>+t.ascent));
+    return{id:t.id,name:t.name,k:desc?'descent':'climb',a,b,lv:LVID[t.level],d:+t.distance/1000,dh:(+t.downDist||+t.distance)/1000,up:Math.round(+t.ascent),dn:Math.round(+t.descent),top:a===b?+t.maxEle:0}});
+  const N2={};for(const n of nodes){const e=n.es.reduce((x,y)=>x+y,0)/n.es.length;N2[n.id]={s:cap(n.n),n:`${n.n} (${Math.round(e)} m)`,e,deg:n.deg,p:n.p}}
+  return{T:out,N:N2}}
+// The place with the most descents in reach, then the one where most trails meet, then the lowest.
+function bestBase(){
+  const reach=id=>T.filter(t=>t.k==='descent'&&hav(N[id].p,N[t.a].p)<8000).length;
+  return Object.keys(N).map(id=>({id,reach:reach(id)})).sort((x,y)=>y.reach-x.reach||N[y.id].deg-N[x.id].deg||N[x.id].e-N[y.id].e)[0].id}
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function use(t,n,src){T=t;N=n;SRC=src;own=null;tours=[];skipped.clear();$('editmsg').textContent='';
+  BASE=src==='sample'?'V':bestBase();
+  $('base').innerHTML=Object.keys(N).map(id=>`<option value="${esc(id)}"${id===BASE?' selected':''}>${esc(cap(N[id].n))}</option>`).join('');
+  document.querySelectorAll('.own').forEach(e=>e.hidden=src!=='own');
+  table();run()}
+// The guide's saved trails, and the country and region the tour is in.
+let db=null,saved=[];const PLACE='mtb-planner-place';
+function usePlace(country,region){
+  const mine=saved.filter(t=>t.country===country&&t.region===region),count=(n)=>`${n} ${n===1?'trail':'trails'}`;
+  const countries=[...new Set(saved.map(t=>t.country))].sort((a,b)=>countryName(a).localeCompare(countryName(b)));
+  $('country').innerHTML=countries.map(c=>`<option value="${esc(c)}"${c===country?' selected':''}>${esc(countryName(c))}</option>`).join('');
+  $('region').innerHTML=regionsIn(saved,country).map(r=>`<option value="${esc(r)}"${r===region?' selected':''}>${esc(r)} (${count(saved.filter(t=>t.country===country&&t.region===r).length)})</option>`).join('');
+  $('src').textContent=`Using your ${count(mine.length)} in ${region}, ${countryName(country)}. Timing figures are still guesses.`;
+  try{localStorage.setItem(PLACE,JSON.stringify([country,region]))}catch(e){}
+  const net=network(mine);use(net.T,net.N,'own')}
+async function openTrails(connection){
+  db=connection;$('src').textContent='Opening your trails…';
+  try{saved=await loadGuideTrails(db,'id,name,country,region,level,type,first:coords->0,last:coords->-1,startEle:stats->startEle,endEle:stats->endEle,distance:stats->distance,downDist:stats->downDist,ascent:stats->ascent,maxEle:stats->maxEle,descent:stats->descent')}
+  catch(e){$('src').textContent='We couldn’t open your trails, so this is a sample with made-up trails. Reload the page to try again.';return}
+  $('toMap').hidden=false;
+  if(!saved.length){$('src').textContent='You have no saved trails yet, so this is a sample with made-up trails. Add yours in the trail map, with their country and region, and plan with them here.';return}
+  $('toMap').textContent='Add more trails';
+  let last=[];try{last=JSON.parse(localStorage.getItem(PLACE))||[]}catch(e){}
+  const at=saved.find(t=>t.country===last[0]&&t.region===last[1])||saved[0];usePlace(at.country,at.region)}
+function table(){$('tt').tBodies[0].innerHTML=T.filter(t=>t.k!=='lift').map(t=>`<tr><td><input type="checkbox" data-use="${esc(t.id)}" aria-label="Use ${esc(t.name)}"${skipped.has(t.id)?'':' checked'}></td><td>${esc(t.name)}</td><td>${t.k==='climb'?'Climb':'Descent'}</td><td>${esc(cap(N[t.a].n))} to ${esc(N[t.b].n)}</td><td class="n">${f1(t.d)}</td><td class="n">${t.up}</td><td class="n">${t.dn}</td><td><select data-id="${esc(t.id)}" aria-label="Level of ${esc(t.name)}">${LV.slice(1).map((n,i)=>`<option value="${i+1}"${t.lv===i+1?' selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('')}
+$('f').addEventListener('input',e=>{if(!['country','region','base'].includes(e.target.id))run()});$('f').addEventListener('submit',e=>e.preventDefault());
 $('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b){sel=+b.dataset.i;show()}});
-$('tt').addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;{const t=T.find(t=>t.id===id);t.lv=+e.target.value;if(t.ds)t.k=t.lv?'descent':'climb'}save();table();run()});
-$('area').addEventListener('change',e=>{AREA=e.target.value;use(T,N,SRC,'')});
+$('tt').addEventListener('change',async e=>{
+  const {id,use:used}=e.target.dataset;
+  if(used){e.target.checked?skipped.delete(used):skipped.add(used);return run()}
+  const t=T.find(t=>t.id===id),before=t.lv;t.lv=+e.target.value;run();
+  if(SRC!=='own')return;
+  const level=Object.keys(LVID).find(k=>LVID[k]===t.lv);
+  const{error}=await db.from('guide_trails').update({level,level_by_guide:true}).eq('id',id).select('id').single();
+  if(!error){saved.find(x=>x.id===id).level=level;return}
+  t.lv=before;table();run();$('editmsg').textContent=`Could not save the level of ${t.name}. Check your connection and try again.`});
+$('sched').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;const at=+b.dataset.at,by={up:-1,down:1}[b.dataset.act];
+  const name=tours[sel].p.filter(t=>!isLink(t))[at].name;
+  if(by)edit(ids=>ids.splice(at+by,0,...ids.splice(at,1)),`${name} moved.`);else edit(ids=>ids.splice(at,1),`${name} removed.`)});
+$('add').addEventListener('change',e=>{const id=e.target.value;if(id)edit(ids=>ids.splice(bestSpot(ids,id),0,id),`${T.find(t=>t.id===id).name} added.`)});
+$('undo').addEventListener('click',()=>{own=null;tours=[];run();$('editmsg').textContent='Back to the suggestions.'});
+$('country').addEventListener('change',e=>usePlace(e.target.value,regionsIn(saved,e.target.value)[0]));
+$('region').addEventListener('change',e=>usePlace($('country').value,e.target.value));
 $('base').addEventListener('change',e=>{BASE=e.target.value;run()});
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const lib=fromLibrary(JSON.parse(await f.text()));use(lib.T,lib.N,'lib',lib.msg)}catch(err){$('impmsg').textContent='Could not read that file: '+err.message}e.target.value=''});
-$('reset').addEventListener('click',()=>{use(SAMPLE,SAMPLE_N,'sample','');try{localStorage.removeItem('mtb-planner-lib')}catch(err){}});
-let mine=null;try{mine=JSON.parse(localStorage.getItem('mtb-trails.v1')||'null')}catch(e){}
-$('mine').hidden=!mine?.length;
-$('mine').addEventListener('click',()=>{try{const lib=fromLibrary({trails:mine});use(lib.T,lib.N,'lib',lib.msg)}catch(err){$('impmsg').textContent='Could not use your trail map: '+err.message}});
 // The riders a guide ticked on their profile page. Without a known level the plan starts from Beginner.
 let grp=null;if(!isSample)try{grp=JSON.parse(sessionStorage.getItem('mtb-group')||'null')}catch(e){}
 if(grp?.names?.length){
@@ -235,6 +302,7 @@ if(grp?.names?.length){
   $('grpn').textContent=`Trails up to ${LV[grp.descent||1]}, climbing at ${LV[grp.climb||1]} pace.`+(grp.unknown.length?` Not enough rides to judge: ${grp.unknown.join(', ')}. Ask about their level before you ride.`:'');
   $('grp').hidden=false;
   $('grpx').addEventListener('click',()=>{sessionStorage.removeItem('mtb-group');$('grp').hidden=true;$('lv').value=3;$('cv').value=0;run()})}
-load();
+use(SAMPLE,SAMPLE_N,'sample');
+guardTool('Tour planner', 'Change the group or the targets, or add and remove trails, and see the plan change.', openTrails);
 }
 </script></body></html>

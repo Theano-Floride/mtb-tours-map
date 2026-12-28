@@ -72,8 +72,12 @@
 
   // ---- DEM sampling from Terrarium PNG tiles -------------------------------------------
   // fetchTile(z, x, y) must resolve to RGBA bytes (Uint8ClampedArray, 256*256*4) or null.
+  // The most detailed tiles have holes in places (part of Cyprus, for one), filled with -32768.
+  // Points in a hole are read from the next coarser zoom instead.
+  const VOID_BELOW = -1000, COARSEST = 10;
   class DEM {
     constructor(fetchTile, zoom) {
+      this.coarser = zoom > COARSEST ? new DEM(fetchTile, zoom - 1) : null;
       this.fetchTile = fetchTile;
       this.z = zoom;
       this.tiles = new Map();
@@ -108,14 +112,21 @@
       await Promise.all(Array.from({ length: Math.min(6, keys.length) }, worker));
       const missing = keys.filter((k) => !this.tiles.get(k));
       if (missing.length) throw new Error(`Elevation data missing for ${missing.length} of ${keys.length} tiles`);
+      const holes = this.coarser ? points.filter((p) => Number.isNaN(this.own(p.lon, p.lat))) : [];
+      if (holes.length) await this.coarser.prepare(holes, onProgress);
     }
     raw(gx, gy) {
       const t = this.tiles.get(Math.floor(gx / 256) + '/' + Math.floor(gy / 256));
       if (!t) return NaN;
       const i = ((gy & 255) * 256 + (gx & 255)) * 4;
-      return t[i] * 256 + t[i + 1] + t[i + 2] / 256 - 32768;
+      const e = t[i] * 256 + t[i + 1] + t[i + 2] / 256 - 32768;
+      return e < VOID_BELOW ? NaN : e;
     }
     sample(lon, lat) {
+      const e = this.own(lon, lat);
+      return Number.isNaN(e) && this.coarser ? this.coarser.sample(lon, lat) : e;
+    }
+    own(lon, lat) {
       const [x, y] = this.px(lon, lat);
       const fx = x - 0.5, fy = y - 0.5; // pixel centres
       const x0 = Math.floor(fx), y0 = Math.floor(fy), u = fx - x0, v = fy - y0;
@@ -205,6 +216,27 @@
     return 'Mixed';
   }
 
+  // Works out the level from the slope, on the side the trail is ridden: the average, and how
+  // steep its steepest tenth is. The harder of the two counts. Roots, rocks and jumps don't show
+  // in the slope, so the guide can correct it. The limits are first guesses, to confirm with guides.
+  const LEVEL_IDS = ['beginner', 'intermediate', 'advanced', 'expert'];
+  const LEVEL_LIMITS = {
+    down: { avg: [7, 12, 18], steep: [12, 20, 30] },
+    up: { avg: [6, 9, 13], steep: [10, 16, 22] },
+  };
+  function sideLevel(stats, side) {
+    const sign = side === 'down' ? -1 : 1;
+    const avg = side === 'down' ? stats.avgDownSlope : stats.avgUpSlope;
+    const slopes = stats.profile.map((p) => p[2] * sign).filter((s) => s > DEFAULTS.flatSlope).sort((a, b) => a - b);
+    const steep = slopes[Math.floor(slopes.length * 0.9)] ?? 0;
+    const step = (value, limits) => limits.filter((l) => value >= l).length;
+    return Math.max(step(avg, LEVEL_LIMITS[side].avg), step(steep, LEVEL_LIMITS[side].steep));
+  }
+  function suggestLevel(stats, type) {
+    const sides = { Downhill: ['down'], Climb: ['up'] }[type] ?? ['down', 'up'];
+    return LEVEL_IDS[Math.max(...sides.map((side) => sideLevel(stats, side)))];
+  }
+
   async function compute(geometry, dem, opt, onProgress) {
     const o = Object.assign({}, DEFAULTS, opt);
     const coords = lineCoords(geometry);
@@ -218,5 +250,5 @@
     return stats;
   }
 
-  return { DEFAULTS, DEM, dist, lineCoords, densify, smooth, climb, analyse, compute, suggestType };
+  return { DEFAULTS, DEM, dist, lineCoords, densify, smooth, climb, analyse, compute, suggestType, suggestLevel };
 });
