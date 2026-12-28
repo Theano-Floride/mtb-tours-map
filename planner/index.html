@@ -31,7 +31,7 @@ input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border
 .sched{list-style:none;margin:0;padding:0}
 .sched li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .sched time{font:700 22px/1.1 'Barlow Condensed',sans-serif;white-space:nowrap}
-.sched .brk{color:var(--mut)}.sched small{display:block;color:var(--mut);font-size:14px}
+.sched li.empty{display:block}.sched .brk{color:var(--mut)}.sched small{display:block;color:var(--mut);font-size:14px}
 .sched strong{font-weight:600}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;white-space:nowrap;margin-inline-start:6px}
 .dot{width:12px;height:12px;display:inline-block;border-radius:50%}.dot.sq{border-radius:2px;transform:rotate(45deg);width:10px;height:10px}
@@ -46,7 +46,7 @@ td select{min-width:8.6em;background:var(--card);color:var(--ink);border-color:v
 td input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc)}
 .ass ol{padding-inline-start:20px;max-width:80ch}.ass li{margin-bottom:6px}.ass li b{color:var(--acc)}
 pre,.scroll{overflow-x:auto}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.stack td.empty{padding:20px 0;text-align:center}.stack td.empty::before{display:none}}
 </style><link rel="stylesheet" href="../theme.css?v=2"><link rel="stylesheet" href="../access.css?v=1"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="contours">
 <div class="site-bar"><nav class="site-nav" aria-label="Main">
   <a class="name" href="../" data-site-name>MTB Tours Map</a>
@@ -62,7 +62,7 @@ pre,.scroll{overflow-x:auto}
 <header class="band top tool-only"><div class="wrap">
 <h1>Group tour planner</h1>
 <p>Set the group and the day you want. The planner picks from your trails in that region and times the day. Then add or remove trails as you like.</p>
-<div class="grp" id="first" role="status" hidden><div><b>Add your trails first</b><span>Upload your GPX files in the trail map with their country and region. Then you choose the country and region here, and the tour is built from your trails. Until then this page shows made-up trails.</span></div><a class="btn" href="../trail-map/">Add your trails</a></div>
+<div class="grp" id="first" role="status" hidden><div><b id="firstt">Add your trails first</b><span id="firstn">Upload your GPX files in the trail map with their country and region. Then choose the country and region here, and the tour is built from your trails.</span></div><a class="btn" href="../trail-map/">Add your trails</a></div>
 <div class="grp" id="grp" hidden><div><b id="grpt"></b><span id="grpn"></span></div><a class="btn" href="../profile/">Change riders</a><button class="btn" id="grpx" type="button">Clear group</button></div>
 <form class="ctl" id="f">
 <label class="own" hidden>Country<select id="country"></select></label>
@@ -194,7 +194,7 @@ function schedule(tour,g,c,start){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function draw(){
   const s=$('prof'),W=s.clientWidth,H=s.clientHeight,tour=tours[sel];
-  if(!tour){s.innerHTML='';return}
+  if(!tour){s.innerHTML=T.length?'':`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="16" fill="var(--mut)">The elevation profile appears here.</text>`;return}
   const pts=[{x:0,y:N[BASE].e,n:BASE}];let x=0;for(const t of tour.p){if(t.top)pts.push({x:x+t.d-t.dh,y:t.top,t});x+=t.d;pts.push({x,y:N[t.b].e,t,n:t.b})}
   const ys=pts.map(p=>p.y),y0=Math.floor((Math.min(...ys)-100)/250)*250,y1=Math.ceil((Math.max(...ys)+100)/250)*250,xm=Math.max(x,1);
   const L=W<520?40:54,R=16,TP=28,B=30,sx=v=>L+v/xm*(W-L-R),sy=v=>TP+(1-(v-y0)/(y1-y0))*(H-TP-B);
@@ -215,7 +215,7 @@ function show(){
   const riding=t?t.p.filter(x=>!isLink(x)):[];
   $('undo').hidden=!own;
   $('add').innerHTML='<option value="">Choose a trail</option>'+T.filter(x=>x.k!=='lift').sort((x,y)=>(x.lv>g)-(y.lv>g)||x.name.localeCompare(y.name)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${x.k==='climb'?'Climb':'Descent'}, ${LV[x.lv]}, ${f1(x.d)} km${x.lv>g?' · above the group’s level':''}${riding.includes(x)?' · already in the plan':''}</option>`).join('');
-  if(!t){$('stats').innerHTML='';$('sched').innerHTML=`<li class="empty">No tour fits this group. ${SRC==='own'?'Allow a shuttle van, change the start, or add a trail below.':'Allow the gondola, lower the targets, or change a trail’s level.'}</li>`;draw();return}
+  if(!t){$('stats').innerHTML=['downhill','climbing','total distance','back at the start'].map(x=>`<div class="stat"><b>–</b><span>${x}</span></div>`).join('');$('sched').innerHTML=!T.length?'<li class="empty">Your day schedule appears here.</li>':`<li class="empty">No tour fits this group. ${SRC==='own'?'Allow a shuttle van, change the start, or add a trail below.':'Allow the gondola, lower the targets, or change a trail’s level.'}</li>`;draw();return}
   const sc=schedule(t,g,+$('cv').value||g,hh*60+mi),off=(v,tg,u)=>{const d=v-tg;return Math.abs(d)/Math.max(tg,1)>.15?`<span class="off">${d>0?'+':'−'}${u==='km'?f1(Math.abs(d)):fm(Math.abs(d))} ${u} vs target</span>`:'on target'};
   $('stats').innerHTML=`<div class="stat"><b>${f1(t.dh)} km</b><span>downhill · ${off(t.dh,dh,'km')}</span></div><div class="stat"><b>${fm(t.cl)} m</b><span>climbing · ${off(t.cl,cl,'m')}</span></div><div class="stat"><b>${f1(t.km)} km</b><span>total distance</span></div><div class="stat"><b>${clk(sc.end)}</b><span>back at ${esc(N[BASE].n)}</span></div>`;
   $('sched').innerHTML=sc.items.map(it=>`<li class="${it.brk?'brk':''}"><time>${clk(it.m)}</time><div><strong>${esc(it.title)}</strong>${it.lv?badge(it.lv):''}<small>${it.over?'<span class="off">Above the group’s level</span> · ':''}${esc(it.sub)}</small>${it.at==null?'':`<div class="tools"><button type="button" data-act="up" data-at="${it.at}" aria-label="Ride ${esc(it.title)} earlier"${it.at?'':' disabled'}>↑</button><button type="button" data-act="down" data-at="${it.at}" aria-label="Ride ${esc(it.title)} later"${it.at<riding.length-1?'':' disabled'}>↓</button><button type="button" data-act="remove" data-at="${it.at}" aria-label="Remove ${esc(it.title)}">Remove</button></div>`}</div></li>`).join('');
@@ -248,11 +248,14 @@ function network(list){
 // The place with the most descents in reach, then the one where most trails meet, then the lowest.
 function bestBase(){
   const reach=id=>T.filter(t=>t.k==='descent'&&hav(N[id].p,N[t.a].p)<8000).length;
+  if(!T.length)return'';
   return Object.keys(N).map(id=>({id,reach:reach(id)})).sort((x,y)=>y.reach-x.reach||N[y.id].deg-N[x.id].deg||N[x.id].e-N[y.id].e)[0].id}
 const cap=s=>s[0].toUpperCase()+s.slice(1);
+const NONE='<option value="">No trails yet</option>';
 function use(t,n,src){T=t;N=n;SRC=src;own=null;tours=[];skipped.clear();$('editmsg').textContent='';
   BASE=src==='sample'?'V':bestBase();
-  $('base').innerHTML=Object.keys(N).map(id=>`<option value="${esc(id)}"${id===BASE?' selected':''}>${esc(cap(N[id].n))}</option>`).join('');
+  $('base').innerHTML=Object.keys(N).map(id=>`<option value="${esc(id)}"${id===BASE?' selected':''}>${esc(cap(N[id].n))}</option>`).join('')||NONE;
+  for(const id of['country','region','base','add'])$(id).disabled=!t.length;
   document.querySelectorAll('.own').forEach(e=>e.hidden=src!=='own');
   table();run()}
 // The guide's saved trails, and the country and region the tour is in.
@@ -268,12 +271,12 @@ function usePlace(country,region){
 async function openTrails(connection){
   db=connection;$('src').textContent='Opening your trails…';
   try{saved=await loadGuideTrails(db,'id,name,country,region,level,type,first:coords->0,last:coords->-1,startEle:stats->startEle,endEle:stats->endEle,distance:stats->distance,downDist:stats->downDist,ascent:stats->ascent,maxEle:stats->maxEle,descent:stats->descent')}
-  catch(e){$('src').textContent='We couldn’t open your trails, so this is a sample with made-up trails. Reload the page to try again.';return}
-  if(!saved.length){$('first').hidden=false;$('src').textContent='Sample with made-up trails.';return}
+  catch(e){$('src').textContent='';$('firstt').textContent='We couldn’t open your trails';$('firstn').textContent='Check your connection and reload the page.';$('first').hidden=false;return}
+  if(!saved.length){$('src').textContent='';$('first').hidden=false;return}
   $('toMap').hidden=false;
   let last=[];try{last=JSON.parse(localStorage.getItem(PLACE))||[]}catch(e){}
   const at=saved.find(t=>t.country===last[0]&&t.region===last[1])||saved[0];usePlace(at.country,at.region)}
-function table(){$('tt').tBodies[0].innerHTML=T.filter(t=>t.k!=='lift').map(t=>`<tr><td><input type="checkbox" data-use="${esc(t.id)}" aria-label="Use ${esc(t.name)}"${skipped.has(t.id)?'':' checked'}></td><td>${esc(t.name)}</td><td>${t.k==='climb'?'Climb':'Descent'}</td><td>${esc(cap(N[t.a].n))} to ${esc(N[t.b].n)}</td><td class="n">${f1(t.d)}</td><td class="n">${t.up}</td><td class="n">${t.dn}</td><td><select data-id="${esc(t.id)}" aria-label="Level of ${esc(t.name)}">${LV.slice(1).map((n,i)=>`<option value="${i+1}"${t.lv===i+1?' selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('')}
+function table(){$('tt').tBodies[0].innerHTML=T.filter(t=>t.k!=='lift').map(t=>`<tr><td><input type="checkbox" data-use="${esc(t.id)}" aria-label="Use ${esc(t.name)}"${skipped.has(t.id)?'':' checked'}></td><td>${esc(t.name)}</td><td>${t.k==='climb'?'Climb':'Descent'}</td><td>${esc(cap(N[t.a].n))} to ${esc(N[t.b].n)}</td><td class="n">${f1(t.d)}</td><td class="n">${t.up}</td><td class="n">${t.dn}</td><td><select data-id="${esc(t.id)}" aria-label="Level of ${esc(t.name)}">${LV.slice(1).map((n,i)=>`<option value="${i+1}"${t.lv===i+1?' selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="8" data-l="" class="empty">Your trails for this region appear here.</td></tr>'}
 $('f').addEventListener('input',e=>{if(!['country','region','base'].includes(e.target.id))run()});$('f').addEventListener('submit',e=>e.preventDefault());
 $('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b){sel=+b.dataset.i;show()}});
 $('tt').addEventListener('change',async e=>{
@@ -302,7 +305,7 @@ if(grp?.names?.length){
   $('grpn').textContent=`Trails up to ${LV[grp.descent||1]}, climbing at ${LV[grp.climb||1]} pace.`+(grp.unknown.length?` Not enough rides to judge: ${grp.unknown.join(', ')}. Ask about their level before you ride.`:'');
   $('grp').hidden=false;
   $('grpx').addEventListener('click',()=>{sessionStorage.removeItem('mtb-group');$('grp').hidden=true;$('lv').value=3;$('cv').value=0;run()})}
-use(SAMPLE,SAMPLE_N,'sample');
+if(isSample)use(SAMPLE,SAMPLE_N,'sample');else{$('country').innerHTML=$('region').innerHTML=NONE;use([],{},'own')}
 guardTool('Tour planner', 'Change the group or the targets, or add and remove trails, and see the plan change.', openTrails);
 }
 </script></body></html>
