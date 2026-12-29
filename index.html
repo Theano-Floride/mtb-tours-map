@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css?v=3">
+<link rel="stylesheet" href="home/world-map.css?v=1">
 <style>
   * { box-sizing:border-box; min-width:0; }
   body { margin:0; background:var(--night); color:var(--bone); font:17px/1.55 Barlow,system-ui,sans-serif; overflow-x:clip; }
@@ -140,6 +141,21 @@
     </div>
   </div>
 
+  <section class="band world" id="world">
+    <div class="wrap">
+      <h2>Where to ride around the world</h2>
+      <p>Well-known mountain bike places and what each one offers. Choose a region, or tap a place to read more.</p>
+      <div class="regions" role="group" aria-label="Region"></div>
+      <div class="world-box">
+        <div class="world-map" role="region" aria-label="World map of mountain bike places"></div>
+        <div class="world-card" aria-live="polite" hidden></div>
+      </div>
+      <p class="credits">Map: <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
+      <details class="world-list"><summary>See all places as a list</summary></details>
+      <p class="sample">Figures checked in December 2026. Each place counts its trails in its own way, so compare them loosely.</p>
+    </div>
+  </section>
+
   <section class="band guides">
     <div class="wrap">
       <h2>What a guide plan unlocks</h2>
@@ -262,7 +278,7 @@
               <span class="where">Portugal, all year</span>
               <p>Steep island trails with plenty of shuttle companies. Check the permit rules before you ride.</p>
               <span class="site">visitmadeira.com</span>
-              <span class="fact"><b class="num">1,800 m</b>mountains</span>
+              <span class="fact"><b class="num">1,800 m</b>peaks</span>
             </a></li>
             <li><a class="place" href="https://forestryandland.gov.scot/visit/forest-parks/tweed-valley-forest-park/mountain-biking" target="_blank" rel="noopener">
               <span class="name">Tweed Valley</span>
@@ -293,6 +309,8 @@
   </section>
 </main>
 <footer class="band"><div class="wrap">First version. Except for profiles, data is saved only in your browser.</div></footer>
+<script src="home/places.js?v=1"></script>
+<script src="home/world-map.js?v=1"></script>
 <script src="config.js?v=4"></script>
 <script>
   document.title = SITE.name;

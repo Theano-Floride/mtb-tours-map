@@ -1,0 +1,29 @@
+/* World map on the home page. */
+.world { padding-top:clamp(48px,7vw,96px); }
+.world h2 + p { margin-top:12px; font-size:1.1rem; }
+.regions { display:flex; flex-wrap:wrap; gap:8px; margin:24px 0 14px; }
+.regions button { min-height:44px; padding:0 16px; border:1px solid var(--edge); border-radius:6px; background:none; color:var(--bone); font:500 1rem Barlow,system-ui,sans-serif; cursor:pointer; }
+.regions button:hover { border-color:var(--lichen); }
+.regions [aria-pressed=true] { background:var(--moss); border-color:var(--lichen); color:var(--lichen); }
+.world-box { position:relative; }
+.world-map { height:clamp(360px,46vw,580px); border-radius:10px; overflow:hidden; background:var(--night); border:1px solid var(--edge); }
+.world-card { position:absolute; left:16px; bottom:16px; width:min(340px,calc(100% - 32px)); padding:18px 20px 12px; border-radius:10px; background:var(--moss); box-shadow:0 8px 30px rgb(0 0 0 / .45); }
+.world-card h3 { padding-right:40px; font-size:1.6rem; }
+.world-card .where, .world-card .from { color:var(--mist); font-size:.92rem; }
+.world-card .fact { margin:8px 0 6px; color:var(--mist); }
+.world-card .fact .num { display:inline; margin-right:2px; color:var(--lichen); }
+.world-card p { font-size:1rem; color:#c9d8c9; }
+.world-card .close { position:absolute; top:6px; right:6px; width:44px; height:44px; border:0; background:none; color:var(--bone); font-size:1.5rem; line-height:1; cursor:pointer; }
+.world-list { margin-top:14px; }
+.world-list summary { display:inline-flex; align-items:center; min-height:44px; color:var(--lichen); font-weight:500; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.world-list h3 { margin:20px 0 6px; font-size:1.35rem; color:var(--lichen); }
+.world-list ul { list-style:none; margin:0; padding:0; columns:3 280px; column-gap:40px; }
+.world-list a { display:flex; justify-content:space-between; align-items:center; gap:14px; min-height:44px; padding:6px 0; border-top:1px solid var(--edge); text-decoration:none; break-inside:avoid; }
+.world-list a:hover { color:var(--lichen); }
+.world-list a span:last-child { color:var(--mist); font-size:.92rem; text-align:right; }
+.credits { margin-top:8px; max-width:none; font-size:.82rem; }
+.world .sample { margin-top:10px; font-size:.92rem; }
+@media (max-width:760px) {
+  .world-map { height:320px; }
+  .world-card { position:relative; left:0; bottom:0; width:100%; margin-top:10px; box-shadow:none; }
+}
