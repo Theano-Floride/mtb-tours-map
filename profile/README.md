@@ -1,11 +1,12 @@
 # Rider and guide profiles
 
 Riders sign up, upload GPX/FIT rides and see their level. They share it with a guide or company picked from a
-list, or by link. Guides see the riders who shared, tick who is coming and open the tour planner for that group.
+list, or by link. Guides see the riders who shared, tick who is coming (there or in the tour planner) and plan for that group.
 One account can hold a rider profile, a guide profile or both. A guide sees only name, level and totals.
 
 - `index.html`, `app.js`: sign-in, the rider's page and sharing
-- `guide.js`: the guide's page; hands the group to `../planner/` through sessionStorage (`mtb-group`)
+- `guide.js`: the guide's page
+- `../group.js`: the group level from the ticked riders, shared with `../planner/`; the ticks stay in sessionStorage (`mtb-group`)
 - `share.html`, `share.js`: what the guide sees
 - `../access.js`, `../access.css`: guide plans, and the lock on the tour planner and calculator
 - `../guide-trails.js`: a guide's saved trails, shared by the trail map and the tour planner
