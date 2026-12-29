@@ -41,12 +41,13 @@ const OSM_TILES = 'https://tiles.openfreemap.org/planet';
 const MAP_LAYERS = [], NAME_LAYERS = [], PLACE_LAYERS = []; // layer ids, filled by outdoorStyle
 const FIRST_NAME = 'name-water'; // lines drawn by the app go under this layer, so names stay readable
 
-function outdoorStyle(terrarium) {
-  const contours = new mlcontour.DemSource({ url: terrarium, encoding: 'terrarium', maxzoom: 13, worker: true });
-  contours.setupMaplibre(maplibregl);
+// `plain` leaves out the hills and contour lines, which need elevation tiles; `tiles` and `glyphs` can come from elsewhere.
+function outdoorStyle(terrarium, { plain = false, tiles = null, glyphs = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' } = {}) {
+  const contours = plain ? null : new mlcontour.DemSource({ url: terrarium, encoding: 'terrarium', maxzoom: 13, worker: true });
+  contours?.setupMaplibre(maplibregl);
   const sources = {
-    osm: { type: 'vector', url: OSM_TILES, attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
-    contours: { type: 'vector', maxzoom: 15, tiles: [contours.contourProtocolUrl({ thresholds: { 10: [200, 1000], 12: [100, 500], 13: [50, 200], 14: [20, 100], 15: [10, 50] }, contourLayer: 'contours', elevationKey: 'ele', levelKey: 'level' })] },
+    osm: { type: 'vector', ...(tiles ? { tiles: [tiles], maxzoom: 14 } : { url: OSM_TILES }), attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
+    ...(plain ? {} : { contours: { type: 'vector', maxzoom: 15, tiles: [contours.contourProtocolUrl({ thresholds: { 10: [200, 1000], 12: [100, 500], 13: [50, 200], 14: [20, 100], 15: [10, 50] }, contourLayer: 'contours', elevationKey: 'ele', levelKey: 'level' })] } }),
   };
 
   const is = (...v) => ['in', ['get', 'class'], ['literal', v]];
@@ -129,7 +130,8 @@ function outdoorStyle(terrarium) {
 
   MAP_LAYERS.push(...land.map((l) => l.id));
   for (const l of names) (l.id.startsWith('place-') ? PLACE_LAYERS : l.id === 'name-contour' ? MAP_LAYERS : NAME_LAYERS).push(l.id);
-  return { sources, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', under: land.slice(0, above), hills, over: land.slice(above), names };
+  const kept = (list) => (plain ? list.filter((l) => l.source !== 'contours') : list);
+  return { sources, glyphs, under: land.slice(0, above), hills, over: kept(land.slice(above)), names: kept(names) };
 }
 
 // Draws the round signs of the places when the map first asks for them.

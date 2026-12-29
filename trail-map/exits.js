@@ -20,9 +20,9 @@
   const { xy, closest, metresPerUnit, toUnits, toLngLat, Heap } = TrailRouter;
 
   const PAVED = ['minor', 'service', 'tertiary', 'secondary', 'primary', 'trunk'];
-  const isRoad = (w) => PAVED.includes(w.kind);
+  const isRoad = (w) => PAVED.includes(w.kind) && w.paved !== false; // asphalt, unless the map says otherwise
   // Rough tracks are left out: a rescue car would not get through.
-  const isDirt = (w) => w.kind === 'minorUnpaved' || (w.kind === 'track' && !(w.mtb >= 3));
+  const isDirt = (w) => w.kind === 'minorUnpaved' || (PAVED.includes(w.kind) && w.paved === false) || (w.kind === 'track' && !(w.mtb >= 3));
   const isDrivable = (w) => isRoad(w) || isDirt(w);
 
   // Shortest distance from every point to the nearest target, with the way there in `next`.
@@ -177,6 +177,84 @@
     return exits;
   }
 
+  const OFF_PATH = 3;       // ground without a path counts as this many times longer: it may be a cliff
+  const NEAR_PATH = 100;    // metres: every path this close is a way to start
+  const NO_PATH = 1000;     // metres: with no path closer than this, there is no way to suggest
+  const ENDS_APART = 400;   // metres between the roads that two ways out lead to
+
+  // The ways out on foot from any spot to an asphalt road, shortest first: at most three.
+  // Resolves to { ways, missing, nearPath }. `missing`: how many map tiles could not be read, for one without signal.
+  // A way is { line, metres, offPath, dirtAt, end, up, down, minutes }.
+  //   offPath: metres in a straight line before the first path.  dirtAt: metres to the first dirt road, or null.
+  async function wayOut([lng, lat], readTile, dem) {
+    const router = new TrailRouter.Router(readTile), [x, y] = toUnits(lng, lat), m = metresPerUnit(y);
+    let ways = [], missing = 0, nearPath = false;
+    for (const reach of [2500, 8000]) {
+      const T = 4096, r = reach / m, keys = [];
+      for (let tx = Math.floor((x - r) / T); tx <= Math.floor((x + r) / T); tx++) for (let ty = Math.floor((y - r) / T); ty <= Math.floor((y + r) / T); ty++) keys.push([tx, ty]);
+      missing = 0;
+      await Promise.all(keys.map(([tx, ty]) => router.tile(tx, ty).catch(() => missing++)));
+      const starts = [];
+      for (const pieces of router.done.values()) for (const piece of pieces) {
+        const c = closest(xy(piece.a), xy(piece.b), x, y), metres = c.d * m;
+        if (metres <= NO_PATH) starts.push({ piece, metres, at: [c.x, c.y], t: c.t });
+      }
+      starts.sort((a, b) => a.metres - b.metres);
+      nearPath = starts.length > 0;
+      const used = starts.filter((s, i) => !i || s.metres <= NEAR_PATH);
+      ways = search(router, used, m);
+      if (ways.length) break;
+    }
+    for (const w of ways) {
+      const pts = TrailStats.densify([[lng, lat], ...w.line], 20);
+      w.line = pts.length > 1 ? [[lng, lat], ...w.line] : [[lng, lat], [lng, lat]];
+      try {
+        await dem.prepare(pts);
+        const { up, down } = TrailStats.climb(TrailStats.smooth(pts.map((p) => dem.sample(p.lon, p.lat)), pts.map((p) => p.d), 40), 3);
+        if (Number.isFinite(up + down)) { w.up = Math.round(up); w.down = Math.round(down); }
+      } catch (e) { /* the way is still good without its climb */ }
+      w.minutes = Math.round(w.metres / 50 + (w.up ?? 0) / 10); // 3 km/h, and a minute more for every 10 m up
+    }
+    return { ways, missing, nearPath };
+  }
+  function search(router, starts, m) {
+    const best = new Map(), came = new Map(), closed = new Set(), heap = new Heap(), ways = [];
+    const reach = (k, d, from) => { if (d < (best.get(k) ?? Infinity)) { best.set(k, d); came.set(k, from); heap.push(d, k); } };
+    starts.forEach((s, i) => {
+      if (isRoad(s.piece.way)) { reach(-1 - i, s.metres * OFF_PATH, { start: s }); return; }
+      reach(s.piece.a, s.metres * OFF_PATH + s.t * s.piece.len, { start: s, piece: s.piece, metres: s.t * s.piece.len });
+      reach(s.piece.b, s.metres * OFF_PATH + (1 - s.t) * s.piece.len, { start: s, piece: s.piece, metres: (1 - s.t) * s.piece.len });
+    });
+    while (heap.size && ways.length < 3) {
+      const [d, k] = heap.pop();
+      if (closed.has(k)) continue;
+      closed.add(k);
+      if (ways.length && d > ways[0].cost * 3 + 1500) break;
+      const pieces = k < 0 ? [] : router.nodes.get(k) ?? [], end = k < 0 ? starts[-1 - k].at : xy(k);
+      if (k < 0 || pieces.some((p) => isRoad(p.way))) {
+        if (ways.every((w) => Math.hypot(w.xy[0] - end[0], w.xy[1] - end[1]) * m >= ENDS_APART)) ways.push(build(k, d, end));
+        continue; // nobody needs to walk on along the road
+      }
+      for (const p of pieces) { const next = p.a === k ? p.b : p.a; if (!closed.has(next)) reach(next, d + p.len, { k, piece: p, metres: p.len }); }
+    }
+    function build(k, cost, end) {
+      const steps = [];
+      let step = came.get(k), at = k;
+      for (; ; step = came.get(at)) { steps.push({ at, ...step }); if (step.start) break; at = step.k; }
+      steps.reverse();
+      const { start } = steps[0], points = [start.at];
+      let metres = start.metres, dirtAt = null;
+      for (const s of steps) {
+        if (s.at < 0) break;
+        if (dirtAt == null && isDirt(s.piece.way)) dirtAt = Math.round(metres);
+        metres += s.metres; points.push(xy(s.at));
+      }
+      const line = simplify(points, 3).map(([px, py]) => toLngLat(px, py).map((v) => +v.toFixed(6)));
+      return { xy: end, cost, line, metres: Math.round(metres), offPath: Math.round(start.metres), dirtAt, end: toLngLat(...end).map((v) => +v.toFixed(6)), up: null, down: null };
+    }
+    return ways.map(({ xy: _, cost, ...w }) => w);
+  }
+
   // The longest part of the trail without an exit, as [from, to] in metres.
   function longestGap(exits, total) {
     const stops = [0, ...exits.map((e) => e.m).sort((a, b) => a - b), total];
@@ -196,5 +274,5 @@
     return best;
   }
 
-  return { find, longestGap, along };
+  return { find, longestGap, along, wayOut };
 });

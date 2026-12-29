@@ -643,6 +643,7 @@ function setView(view) {
   planner.viewChanged();
 }
 for (const [v, id] of Object.entries(VIEWS)) $(id).onclick = () => setView(v);
+$('#bEmergency').onclick = (e) => { const c = map.getCenter(); e.currentTarget.href = `../emergency/?view=${c.lat.toFixed(4)},${c.lng.toFixed(4)}`; };
 $('#bAll').onclick = () => fitAll(true);
 
 // ---- drawing new routes ----------------------------------------------------------
