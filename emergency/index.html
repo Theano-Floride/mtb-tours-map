@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Emergency: way out, hospitals and phone numbers</title>
+<meta name="description" content="For mountain bikers in trouble: the ways out to an asphalt road, the nearest hospitals, emergency phone numbers, and your location to send to a rescue team. Saved areas work without signal.">
+<meta name="theme-color" content="#07120c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Emergency">
+<link rel="stylesheet" href="../trail-map/lib/maplibre-gl.css">
+<link rel="stylesheet" href="../theme.css?v=2">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--red:#d92b2b}
+body{margin:0;background:var(--night);color:var(--bone);font:17px/1.45 Barlow,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+main,header{max-width:720px;margin-inline:auto;padding-inline:16px}
+header{display:flex;align-items:center;gap:12px;min-height:56px}
+header a{color:var(--mist);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+h1{font-size:22px;margin:0 auto 0 0}
+h2{font-size:20px;margin:26px 0 10px}
+p{margin:0 0 10px}
+.sub{color:var(--mist);font-size:15px}
+#net{font-size:14px;padding:4px 10px;border-radius:99px;border:1px solid var(--edge);white-space:nowrap}#net.off{background:#6b4a10;border-color:#c98a1c}
+button,.btn,input,textarea{font:inherit;color:inherit}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 16px;border-radius:10px;border:1px solid var(--edge);background:var(--moss);font-weight:600;text-decoration:none;cursor:pointer;text-align:center}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--lichen);outline-offset:2px}
+.call{width:100%;min-height:72px;font-size:26px;background:var(--red);border-color:var(--red);color:#fff}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.main{background:var(--lichen);border-color:var(--lichen);color:var(--on-lichen)}
+#numbers{margin-top:8px}
+#map{height:46vh;min-height:300px;border-radius:12px;overflow:hidden;margin-top:10px;background:#dfe6cf}
+#map.picking .maplibregl-canvas{cursor:crosshair}
+#where{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;margin:10px 0 2px}
+.card{display:block;width:100%;text-align:left;font-weight:400;padding:12px 14px;border:1px solid var(--edge);border-radius:12px;background:var(--forest);margin-bottom:8px}
+.card b{display:block;font-size:19px}.card .sub{display:block}
+.card[aria-pressed=true]{border-color:var(--lichen);box-shadow:inset 0 0 0 2px var(--lichen)}
+.card .row{margin-top:10px}.card .btn,.card .row button{min-height:46px}
+.warn{background:#3b2c0b;border:1px solid #c98a1c;border-radius:10px;padding:10px 12px}
+input[type=text],input[type=tel],textarea{width:100%;min-height:48px;padding:8px 12px;border-radius:8px;border:1px solid var(--edge);background:var(--night);font-size:17px}
+label{display:block;margin:10px 0;font-size:15px;color:var(--mist)}
+details{border-top:1px solid var(--edge);margin-top:28px;padding-top:8px}summary{min-height:48px;display:flex;align-items:center;font-weight:700;font-size:20px;cursor:pointer}summary::before{content:"+";width:26px}details[open]>summary::before{content:"–"}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><a href="../trail-map/" aria-label="Back to the trail map">←&nbsp;Map</a><h1>Emergency</h1><span id="net" role="status"></span></header>
+<main>
+  <a class="btn call" id="call" href="tel:112">Call 112</a>
+  <div class="row" id="numbers"></div>
+  <p class="sub" id="country" style="margin-top:8px"></p>
+
+  <h2>Where you are</h2>
+  <div class="row"><button type="button" id="gps">Use my location</button><button type="button" id="pick" aria-pressed="false">Pick on the map</button></div>
+  <p id="where" aria-live="polite"></p>
+  <p class="sub" id="whereNote" role="status"></p>
+  <div id="map" aria-label="Map"></div>
+  <p class="sub" style="font-size:13px;margin:4px 0 0">Map © OpenMapTiles, OpenStreetMap contributors</p>
+
+  <h2>Ways out to an asphalt road</h2>
+  <div id="ways" aria-live="polite"><p class="sub">Set your location first.</p></div>
+
+  <h2>Send your location</h2>
+  <label>What happened (added to the message) <input type="text" id="what" maxlength="300" placeholder="For example: 1 rider, broken leg, awake" autocomplete="off"></label>
+  <div class="row"><button type="button" class="main" id="wa" disabled>WhatsApp message</button><button type="button" class="main" id="pic" disabled>Map picture</button><button type="button" id="sms" disabled>SMS</button><button type="button" id="copy" disabled>Copy text</button></div>
+  <p class="sub" id="sendNote" role="status" style="margin-top:8px">For the map picture, choose WhatsApp and then your rescue team in the list that opens. WhatsApp needs internet, and SMS and calls need a mobile network. With no network at all, nothing can be sent: follow the way out and try again higher up.</p>
+
+  <h2>Nearest hospitals</h2>
+  <div id="hospitals" aria-live="polite"><p class="sub">Set your location first.</p></div>
+
+  <details id="prep">
+    <summary>Before you ride: save for no signal</summary>
+    <p>Do this at home with internet. Your phone then keeps the map, the paths, the hospitals and the phone numbers of the area, and this page opens without signal.</p>
+    <p class="sub">On an iPhone, first add this page to your home screen (Share, then Add to Home Screen), open it from there, and save your areas in it. Otherwise the phone can delete them after a week. On Android, adding it to the home screen also makes it quicker to find.</p>
+    <label>WhatsApp number of your rescue team, with country code <input type="tel" id="team" placeholder="+357 99 123456" autocomplete="off"></label>
+    <div class="row"><button type="button" id="saveHere">Save the area on the map</button></div>
+    <p class="sub" id="saveNote" role="status" style="margin-top:8px"></p>
+    <h3>Saved areas</h3><div id="areas"></div>
+    <h3>Your trails</h3><div id="trails"><button type="button" id="showTrails">Show my trails</button></div>
+  </details>
+  <p class="sub" style="margin:28px 0">Paths and hospitals come from OpenStreetMap and can be wrong or out of date: a road may be gated and a hospital closed. In danger, call first. Map: <a href="https://openfreemap.org" style="color:inherit">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" style="color:inherit">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" style="color:inherit">OpenStreetMap</a>.</p>
+</main>
+<script src="../trail-map/lib/maplibre-gl.js"></script>
+<script src="../trail-map/lib/vector-tile.min.js"></script>
+<script src="../trail-map/terrain.js?v=2"></script>
+<script src="../trail-map/router.js?v=2"></script>
+<script src="../trail-map/exits.js?v=2"></script>
+<script src="../trail-map/poi-icons.js?v=1"></script>
+<script src="../trail-map/map-style.js?v=2"></script>
+<script src="lib/country-coder.js?v=1"></script>
+<script src="numbers.js?v=1"></script>
+<script src="../config.js?v=4"></script>
+<script src="areas.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

@@ -6,7 +6,8 @@
 .site-nav .name { font:700 1.55rem/1.05 "Barlow Condensed","Arial Narrow",sans-serif; margin-right:auto; }
 .site-nav .button { justify-content:center; min-height:48px; padding:0 22px; border-radius:6px; background:var(--lichen); color:var(--on-lichen); font-weight:600; white-space:nowrap; }
 .site-nav .button:hover { background:#e2f09d; }
+.site-nav a.sos, .site-nav a.sos:hover { min-height:40px; padding:0 14px; border-radius:6px; background:#d92b2b; color:#fff; font-weight:700; }
 .contours { background:linear-gradient(rgb(7 18 12 / .84) 0 0), var(--night) url(home/contours.svg) 50% 0/max(1700px,100%) auto; }
 @media (max-width:920px) { .site-nav { font-size:16px; column-gap:16px; } .site-nav a { white-space:nowrap; } .site-nav .name { font-size:1.35rem; } .site-nav .button { padding-inline:16px; } }
-@media (max-width:760px) { .site-nav a:not(.name, .button) { display:none; } }
+@media (max-width:760px) { .site-nav a:not(.name, .button, .sos) { display:none; } }
 .site-bar { padding-inline:max(5vw,20px); }
