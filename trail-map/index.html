@@ -97,6 +97,13 @@ button.wp{min-height:0}.wp{width:28px;height:28px;padding:0;border-radius:50%;bo
 .opt button{font-size:14px;min-height:36px}.opt button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
 #rName{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700;flex:1 1 240px}
 .warn{color:var(--accent)}
+button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:6px;border:2px solid #fff;background:#0a7d43;color:#fff;font:700 14px/1 Barlow,sans-serif}button.exit.unchecked{border-style:dashed}
+.adding .maplibregl-canvas{cursor:crosshair!important}
+#exits{margin-top:16px}#exits .row button{min-height:36px;font-size:14px}
+.exits{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px}
+.exits button{display:flex;gap:10px;align-items:center;width:100%;height:100%;padding:8px 10px;text-align:left;font-size:14px;line-height:1.3}.exits b{background:#0a7d43;color:#fff;border-radius:5px;padding:3px 6px}.exits small{display:block;color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}
+.wp-menu label.tick{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px}.pair{display:flex;gap:6px}.pair button{flex:1 1 auto;padding:0 10px;font-size:14px}.tick input{width:20px;height:20px;accent-color:var(--accent)}.wp-menu a{color:var(--accent)}
+.maplibregl-popup-close-button{color:var(--ink);font-size:22px;min-height:0;width:32px;height:32px;padding:0;border:0;background:none}.wp-menu strong{padding-right:26px}
 .ways{display:flex;gap:2px;height:14px}.ways i{border-radius:3px;min-width:3px}
 @media(max-width:820px){
  body{display:block;overflow:auto;height:auto}
@@ -183,12 +190,21 @@ button.wp{min-height:0}.wp{width:28px;height:28px;padding:0;border-radius:50%;bo
     <div class="row"><button class="primary">Add</button><button type="button" id="pCancel">Cancel</button></div>
   </form>
 </dialog>
+<dialog id="exitDlg" aria-labelledby="xTitle">
+  <form id="exitForm" method="dialog">
+    <h2 id="xTitle"></h2>
+    <label>Name <input id="xName" type="text" maxlength="80" placeholder="For example Chapel road" autocomplete="off"></label>
+    <label>Note <textarea id="xNote" maxlength="500" placeholder="Gate, phone signal, where a car can wait"></textarea></label>
+    <div class="row"><button class="primary">Save</button><button type="button" onclick="this.closest('dialog').close()">Cancel</button></div>
+  </form>
+</dialog>
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/shp.min.js"></script>
 <script src="lib/togeojson.umd.js"></script>
 <script src="terrain.js?v=2"></script>
 <script src="lib/vector-tile.min.js"></script>
-<script src="router.js?v=1"></script>
+<script src="router.js?v=2"></script>
+<script src="exits.js?v=1"></script>
 <script src="../config.js?v=4"></script>
 <script>document.querySelector('[data-site-name]').textContent = SITE.name;</script>
 <script src="../lib/supabase.js?v=4"></script>
@@ -197,7 +213,7 @@ button.wp{min-height:0}.wp{width:28px;height:28px;padding:0;border-radius:50%;bo
 <script src="lib/maplibre-contour.min.js"></script>
 <script src="poi-icons.js?v=1"></script>
 <script src="map-style.js?v=1"></script>
-<script src="route-planner.js?v=2"></script>
-<script src="app.js?v=8"></script>
+<script src="route-planner.js?v=3"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
