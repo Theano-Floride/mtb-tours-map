@@ -25,11 +25,12 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('Could not save in this browser: ' + e.message); return false; } },
 };
 // Trails live in the guide's account when one is signed in, otherwise in this browser.
-// Both keep the same record: id, name, country, region, level, level_by_guide, grade, type, notes, source, coords, stats.
+// Both keep the same record: id, name, country, region, level, level_by_guide, grade, type, notes, source, coords, stats,
+// exits (null until they are worked out).
 let account = null; // the database connection of a signed-in guide
 let trails = [];
 const localTrails = () => store.get(KEY, []).map((t) => ({
-  country: '', region: '', ...t,
+  country: '', region: '', ...t, exits: tidyExits(t.exits),
   // Trails from before the app worked out levels.
   level: t.level || TrailStats.suggestLevel(t.stats, t.type), level_by_guide: t.level_by_guide ?? !!t.level,
 }));
@@ -39,7 +40,7 @@ const saveLocal = () => { if (!account) store.set(KEY, trails); };
 const sel = () => trails.find((t) => t.id === selId);
 
 // ---- saving ----------------------------------------------------------------------
-const FIELDS = ['name', 'country', 'region', 'level', 'level_by_guide', 'grade', 'type', 'notes', 'source', 'coords', 'stats'];
+const FIELDS = ['name', 'country', 'region', 'level', 'level_by_guide', 'grade', 'type', 'notes', 'source', 'coords', 'stats', 'exits'];
 async function answer(query) {
   const { data, error } = await query;
   if (error) throw error;
@@ -47,6 +48,7 @@ async function answer(query) {
 }
 async function addTrail(record) {
   const t = Object.fromEntries(FIELDS.map((k) => [k, record[k] ?? '']));
+  t.exits = tidyExits(record.exits);
   if (account) t.id = (await answer(account.from('guide_trails').insert(t).select('id').single())).id;
   else t.id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   trails.push(t);
@@ -54,17 +56,17 @@ async function addTrail(record) {
   return t;
 }
 // Changes a trail and draws it again. When it can't be saved, the trail goes back to what it was.
-async function changeTrail(t, fields) {
+async function changeTrail(t, fields, draw = render) {
   const before = Object.fromEntries(Object.keys(fields).map((k) => [k, t[k]]));
   Object.assign(t, fields);
-  render();
+  draw();
   try {
     if (account) await answer(account.from('guide_trails').update(fields).eq('id', t.id).select('id').single());
     saveLocal();
     return true;
   } catch (e) {
     Object.assign(t, before);
-    render();
+    draw();
     toast(`Could not save the change to "${t.name}". Check your connection and try again.`, 8000);
     return false;
   }
@@ -117,6 +119,9 @@ const map = new maplibregl.Map({
   center: [8.31, 44.2], zoom: 12, pitch: 60, bearing: -20, maxPitch: 85,
 });
 drawSigns(map);
+// After an animated move, this version of MapLibre keeps the ground height it guessed on the way. On a
+// high mountain that leaves the camera underground, with nothing to see. Letting go of it here corrects it.
+map.on('moveend', () => { if (map._elevationFreeze && !map.isEasing()) { map._elevationFreeze = false; map.triggerRepaint(); } });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 map.addControl(new maplibregl.TerrainControl({ source: 'dem', exaggeration: settings.exag }), 'top-right');
 map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'top-right');
@@ -129,16 +134,19 @@ map.once('style.load', () => {
   try { map.setSky({ 'sky-color': '#0a1a11', 'horizon-color': '#254633', 'fog-color': '#254633', 'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.7 }); } catch (e) { /* older engines */ }
   map.addSource('trails', { type: 'geojson', data: emptyFC });
   map.addSource('selslope', { type: 'geojson', data: emptyFC });
+  map.addSource('exits', { type: 'geojson', data: emptyFC });
   map.addSource('ends', { type: 'geojson', data: emptyFC });
   map.addSource('cursor', { type: 'geojson', data: emptyFC });
   map.addLayer({ id: 'trails-case', type: 'line', source: 'trails', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['case', ['get', 'dark'], '#ffffff', '#111111'], 'line-width': 6, 'line-opacity': 0.75 } }, FIRST_NAME);
   map.addLayer({ id: 'trails-line', type: 'line', source: 'trails', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 } }, FIRST_NAME);
+  map.addLayer({ id: 'exits-case', type: 'line', source: 'exits', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 6, 'line-opacity': 0.9 } }, FIRST_NAME);
+  map.addLayer({ id: 'exits-line', type: 'line', source: 'exits', layout: { 'line-join': 'round' }, paint: { 'line-color': EXIT_COLOR, 'line-width': 3.5, 'line-dasharray': [2, 1] } }, FIRST_NAME);
   map.addLayer({ id: 'sel-case', type: 'line', source: 'selslope', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 10 } }, FIRST_NAME);
   map.addLayer({ id: 'sel-line', type: 'line', source: 'selslope', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 6 } }, FIRST_NAME);
   map.addLayer({ id: 'trails-hit', type: 'line', source: 'trails', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 } }, FIRST_NAME);
   map.addLayer({ id: 'ends', type: 'circle', source: 'ends', paint: { 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
   map.addLayer({ id: 'cursor', type: 'circle', source: 'cursor', paint: { 'circle-radius': 8, 'circle-color': '#d3e67c', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
-  map.on('click', 'trails-hit', (e) => { if (!planner.on && !planner.placeAt(e.point)) select(e.features[0].properties.id, false); });
+  map.on('click', 'trails-hit', (e) => { if (!adding && !planner.on && !planner.placeAt(e.point)) select(e.features[0].properties.id, false); });
   map.on('mouseenter', 'trails-hit', () => { if (!planner.on) map.getCanvas().style.cursor = 'pointer'; });
   map.on('mouseleave', 'trails-hit', () => { if (!planner.on) map.getCanvas().style.cursor = ''; });
   setView(settings.view);
@@ -165,6 +173,7 @@ function refreshMap() {
       { type: 'Feature', properties: { color: '#d7263d' }, geometry: { type: 'Point', coordinates: t.coords[t.coords.length - 1].slice(0, 2) } },
     ] : [],
   });
+  drawExits();
 }
 function bounds(list) {
   const b = new maplibregl.LngLatBounds();
@@ -330,9 +339,11 @@ $('#list').addEventListener('keydown', (e) => { const li = e.target.closest('li[
 ['#q', '#fLevel', '#fType', '#fPlace'].forEach((s) => $(s).addEventListener('input', renderList));
 
 function select(id, fly) {
+  if (selId !== id) { exitCard.remove(); setAdding(false); }
   selId = id;
   if (planner.on) renderList(); else render(); // while drawing, the list only shows where a trail is
   const t = sel();
+  if (t && !t.exits && !searching.has(id)) suggestExits(t);
   if (t && fly) map.fitBounds(bounds([t]), { padding: 70, pitch: planner.on ? 0 : 60, duration: 1200, maxZoom: 16 });
 }
 
@@ -383,6 +394,7 @@ function renderSheet() {
   </div>
   <div class="prof"><canvas id="prof" aria-label="Elevation profile"></canvas><div id="readout"></div></div>
   ${slopeLegend}
+  <section id="exits" aria-label="Emergency exits"></section>
   <div class="cols">
     <div><h3>Downhill distance by steepness</h3><div class="bars">${binRows(s.downBins)}</div>
       <h3 style="margin-top:12px">Uphill distance by steepness</h3><div class="bars">${binRows(s.upBins)}</div></div>
@@ -402,10 +414,11 @@ function renderSheet() {
   $('#tZoom').onclick = () => map.fitBounds(bounds([t]), { padding: 70, pitch: 60, duration: 1200, maxZoom: 16 });
   $('#tEdit').onclick = () => planner.load(t.coords, `${t.name} (new)`);
   $('#tRev').onclick = async () => {
+    exitCard.remove();
     const coords = t.coords.slice().reverse();
     try {
       const stats = await TrailStats.compute({ type: 'LineString', coordinates: coords }, dem, calcOpts());
-      if (await changeTrail(t, { coords, stats, type: stats.type, level: levelFor(t, stats, stats.type) })) toast('Direction reversed.');
+      if (await changeTrail(t, { coords, stats, type: stats.type, level: levelFor(t, stats, stats.type), exits: t.exits && byPlace(t.exits.map((x) => ({ ...x, m: Math.max(0, Math.round(stats.distance - x.m)) }))) })) toast('Direction reversed.');
     } catch (e) { toast('Could not recalculate: ' + e.message); }
   };
   const del = $('#tDel');
@@ -413,7 +426,7 @@ function renderSheet() {
     if (del.dataset.armed) {
       try { if (account) await answer(account.from('guide_trails').delete().eq('id', t.id)); }
       catch (e) { toast(`Could not delete "${t.name}". Check your connection and try again.`); return; }
-      trails = trails.filter((x) => x.id !== t.id); selId = null; saveLocal(); render(); toast(`Deleted "${t.name}".`); return; }
+      trails = trails.filter((x) => x.id !== t.id); selId = null; exitCard.remove(); setAdding(false); saveLocal(); render(); toast(`Deleted "${t.name}".`); return; }
     del.dataset.armed = '1'; del.textContent = 'Click again to delete'; del.style.borderColor = 'var(--g3)';
     setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = 'Delete'; del.style.borderColor = ''; } }, 4000);
   };
@@ -456,6 +469,16 @@ function drawProfile() {
   }
   g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath();
   p.forEach((q, i) => (i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1])))); g.stroke();
+  let labelled = -99;
+  if (!planner.on) (sel().exits ?? []).forEach((q, i) => {
+    const x = X(Math.min(q.m, dMax));
+    g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, T + 12); g.lineTo(x, H - B); g.stroke();
+    g.strokeStyle = EXIT_COLOR; g.lineWidth = 1.5; g.stroke();
+    if (x - labelled < 26) return;
+    labelled = x;
+    g.fillStyle = EXIT_COLOR; g.fillRect(x - 12, H - B - 16, 24, 16);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(`E${i + 1}`, x, H - B - 14);
+  });
   const ro = $('#readout');
   let pt = null;
   if (profileHover != null && profileHover >= L && profileHover <= W - Rm) {
@@ -469,6 +492,134 @@ function drawProfile() {
 }
 const profObs = new ResizeObserver(() => drawProfile());
 profObs.observe($('#sheet'));
+
+// ---- emergency exits -------------------------------------------------------------
+// Suggested from the roads and paths of OpenStreetMap (exits.js) the first time a trail is opened, and corrected by the guide.
+const EXIT_COLOR = '#0a7d43';
+const searching = new Map(); // trail id → 'busy' or 'failed'
+const exitMarkers = [];
+const exitCard = new maplibregl.Popup({ closeButton: true, offset: 18, className: 'wp-popup', maxWidth: '300px' });
+let adding = false; // the next click on the map sets an exit
+const metres = (v) => (v < 1000 ? `${Math.round(v / 10) * 10} m` : `${(v / 1000).toFixed(1)} km`);
+const isExit = (x) => x && Array.isArray(x.at) && x.at.length === 2 && x.at.every(Number.isFinite) && Number.isFinite(x.m)
+  && Array.isArray(x.way) && x.way.every((c) => Array.isArray(c) && c.length === 2 && c.every(Number.isFinite));
+const tidyExits = (list) => (Array.isArray(list) && list.every(isExit) ? list : null);
+const byPlace = (list) => list.slice().sort((a, b) => a.m - b.m);
+const saveExits = (t, exits) => changeTrail(t, { exits: byPlace(exits) }, drawExits);
+const changeExit = (t, x, fields) => saveExits(t, t.exits.map((o) => (o === x ? { ...x, ...fields } : o)));
+
+function exitText(x) {
+  if (x.kind === 'own') return 'Added by you';
+  if (x.kind === 'road') return 'A road reaches the trail';
+  const paved = x.toRoad != null && x.toRoad - x.walk > 30 ? ` · paved road ${metres(x.toRoad)} away` : '';
+  if (x.kind === 'dirt') return `A dirt road reaches the trail${paved}`;
+  const hill = [x.up >= 10 && `↑ ${m0(x.up)} m`, x.down >= 10 && `↓ ${m0(x.down)} m`].filter(Boolean).join(' ');
+  return `Walk ${metres(x.walk)} to a ${x.toRoad != null && !paved ? '' : 'dirt '}road${hill ? ` (${hill})` : ''}${paved}`;
+}
+async function suggestExits(t) {
+  if (searching.get(t.id) === 'busy') return;
+  searching.set(t.id, 'busy');
+  drawExits();
+  const { coords } = t;
+  try {
+    const found = await TrailExits.find(coords, planner.readTile, dem);
+    searching.delete(t.id);
+    if (!trails.includes(t)) return;
+    if (t.coords !== coords) { if (t === sel()) suggestExits(t); return; } // turned around meanwhile
+    const kept = (t.exits ?? []).filter((x) => x.checked || x.kind === 'own');
+    await saveExits(t, [...kept, ...found.filter((x) => kept.every((k) => Math.abs(k.m - x.m) > 100))]);
+  } catch (e) { searching.set(t.id, 'failed'); drawExits(); }
+}
+function setAdding(on) {
+  adding = on;
+  document.body.classList.toggle('adding', on);
+  if ($('#xAdd')) { $('#xAdd').textContent = on ? 'Cancel' : 'Add an exit'; $('#xAdd').setAttribute('aria-pressed', on); }
+}
+function openExit(t, exit) {
+  let x = exit;
+  planner.closeCard();
+  const box = document.createElement('div'), where = `${x.at[1].toFixed(5)}, ${x.at[0].toFixed(5)}`;
+  box.className = 'wp-menu';
+  const title = () => `Exit ${t.exits.indexOf(x) + 1}${x.name ? `: ${x.name}` : ''}`;
+  box.innerHTML = `<strong></strong>
+    <p>${exitText(x)}, ${metres(x.m)} from the start<br><span data-note></span></p>
+    <p>${where} <button type="button" class="link" data-do="copy">Copy</button> · <a href="https://www.google.com/maps?q=${x.at[1]},${x.at[0]}" target="_blank" rel="noopener">Google Maps</a></p>
+    <label class="tick"><input type="checkbox"${x.checked ? ' checked' : ''}> I have checked this exit</label>
+    <div class="pair"><button type="button" data-do="edit">Name and note</button><button type="button" data-do="remove">Remove</button></div>`;
+  const words = () => { box.querySelector('strong').textContent = title(); box.querySelector('[data-note]').textContent = x.note ?? ''; };
+  words();
+  const change = async (fields) => {
+    const at = t.exits.indexOf(x), saving = changeExit(t, x, fields);
+    x = t.exits[at]; words();
+    await saving;
+    x = t.exits.find((o) => samePoint(o.at, x.at)) ?? x; words();
+  };
+  const tick = box.querySelector('input');
+  tick.onchange = async () => { await change({ checked: tick.checked }); tick.checked = !!x.checked; };
+  box.querySelector('[data-do=edit]').onclick = () => {
+    $('#xTitle').textContent = title(); $('#xName').value = x.name ?? ''; $('#xNote').value = x.note ?? '';
+    $('#exitForm').onsubmit = () => { change({ name: $('#xName').value.trim(), note: $('#xNote').value.trim() }); };
+    $('#exitDlg').showModal();
+  };
+  box.querySelector('[data-do=copy]').onclick = () => navigator.clipboard.writeText(where).then(() => toast('Coordinates copied.', 2000), () => toast(where, 10000));
+  box.querySelector('[data-do=remove]').onclick = () => { exitCard.remove(); saveExits(t, t.exits.filter((o) => o !== x)); };
+  exitCard.setLngLat(x.at).setDOMContent(box).addTo(map);
+  // Moves the map when the card doesn't fit.
+  const c = exitCard.getElement().getBoundingClientRect(), v = $('#map').getBoundingClientRect(), top = $('.maptools').getBoundingClientRect().bottom + 8;
+  map.panBy([Math.min(0, c.left - v.left - 8) || Math.max(0, c.right - v.right + 8), Math.min(0, c.top - top) || Math.max(0, c.bottom - v.bottom + 8)], { duration: 300 });
+}
+// The exits of the picked trail: on the map, in the sheet and on the profile.
+function drawExits() {
+  const t = planner.on ? null : sel(), exits = t?.exits ?? [];
+  exitMarkers.splice(0).forEach((m) => m.remove());
+  map.getSource('exits')?.setData({ type: 'FeatureCollection', features: exits.filter((x) => x.way.length > 1).map((x) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: x.way } })) });
+  exits.forEach((x, i) => {
+    const el = Object.assign(document.createElement('button'), { type: 'button', className: `exit${x.checked ? '' : ' unchecked'}`, textContent: `E${i + 1}` });
+    el.addEventListener('click', (e) => { e.stopPropagation(); openExit(t, x); });
+    exitMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(x.at).addTo(map));
+    el.setAttribute('aria-label', `Emergency exit ${i + 1}: ${exitText(x)}`);
+  });
+  const box = $('#exits');
+  if (!box || !t) return;
+  const state = searching.get(t.id), total = t.stats.distance, gap = TrailExits.longestGap(exits, total);
+  box.innerHTML = `<div class="row" style="margin-top:0"><h3 style="margin:0">Emergency exits</h3>
+      <button type="button" id="xAdd" aria-pressed="false">Add an exit</button>
+      <button type="button" id="xAgain"${state === 'busy' ? ' disabled' : ''}>Suggest again</button></div>
+    ${state === 'busy' ? '<p class="note" role="status">Looking for roads and paths near the trail…</p>' : ''}
+    ${state === 'failed' ? '<p class="note warn" role="status">The exits could not be worked out. Check your connection, then press “Suggest again”.</p>' : ''}
+    ${exits.length ? `<ol class="exits">${exits.map((x, i) => `<li><button type="button" data-exit="${i}"><b>E${i + 1}</b><span>${esc(x.name || exitText(x))}<small>${metres(x.m)} from the start${x.name ? ` · ${exitText(x)}` : ''} · ${x.checked ? 'checked' : 'not checked yet'}${x.note ? ` · ${esc(x.note)}` : ''}</small></span></button></li>`).join('')}</ol>
+    <p class="note">Longest part without an exit: ${metres(gap[1] - gap[0])}, from ${(gap[0] / 1000).toFixed(1)} to ${(gap[1] / 1000).toFixed(1)} km.</p>`
+    : !state && t.exits ? '<p class="note warn">No road or path out was found within 2 km on foot. If you know one, add it.</p>' : ''}
+    <p class="note">Suggested from OpenStreetMap, which can be wrong or out of date: a road may be gated or washed out. Check each exit on the ground before you rely on it.</p>`;
+  $('#xAdd').onclick = () => {
+    setAdding(!adding);
+    if (!adding) return;
+    toast('Click the trail where the exit is.', 6000);
+    if (matchMedia('(max-width: 820px)').matches) $('#mapwrap').scrollIntoView({ behavior: 'smooth' });
+  };
+  $('#xAgain').onclick = () => suggestExits(t);
+  box.querySelectorAll('[data-exit]').forEach((b) => (b.onclick = () => {
+    const x = exits[b.dataset.exit];
+    if (matchMedia('(max-width: 820px)').matches) $('#mapwrap').scrollIntoView({ behavior: 'smooth' });
+    map.jumpTo({ center: x.at, zoom: Math.max(map.getZoom(), 14) });
+    openExit(t, x);
+  }));
+  setAdding(adding);
+  drawProfile();
+}
+map.on('click', (e) => {
+  if (!adding) return;
+  setTimeout(() => { // after the other listeners, which leave this click alone while `adding` is on
+    const t = sel(), spot = t && TrailExits.along(t.coords, e.lngLat.toArray());
+    const near = Math.max(50, ((40075016.7 * Math.cos((e.lngLat.lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom())) * 25);
+    if (!spot || spot.away > near) { toast('That is not on the trail. Click the trail where the exit is.'); return; }
+    setAdding(false);
+    const x = { at: spot.at, m: spot.m, kind: 'own', walk: 0, toRoad: null, up: null, down: null, way: [], name: '', note: '', checked: true };
+    saveExits(t, [...(t.exits ?? []), x]);
+    openExit(t, x);
+  });
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && adding) setAdding(false); });
 
 function render() { renderList(); renderSheet(); refreshMap(); }
 
@@ -498,7 +649,8 @@ $('#bAll').onclick = () => fitAll(true);
 const planner = createRoutePlanner({
   map, dem, calcOpts, toast, esc, km, m0, fig, legend: slopeLegend, wireProfile, drawProfile,
   ownTrails: () => trails, view: () => settings.view,
-  changed: () => { profileHover = null; render(); $('#bPlan').setAttribute('aria-pressed', planner.on); if (!planner.on) map.setTerrain({ source: 'dem', exaggeration: settings.exag }); },
+  taken: () => adding,
+  changed: () => { profileHover = null; exitCard.remove(); setAdding(false); render(); $('#bPlan').setAttribute('aria-pressed', planner.on); if (!planner.on) map.setTerrain({ source: 'dem', exaggeration: settings.exag }); },
   async save({ name, coords }) {
     if (placeDlg.open || busy) { toast('Finish adding the last trails first.'); return; }
     busy = true;

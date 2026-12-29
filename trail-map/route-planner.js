@@ -1,7 +1,7 @@
 'use strict';
 /* Draws new routes on the trail map: click to add points, and the line follows paths and roads
    (router.js). The map page passes in what they share; see the end of app.js for the call. */
-function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legend, wireProfile, drawProfile, ownTrails, view, save, changed }) {
+function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legend, wireProfile, drawProfile, ownTrails, view, save, changed, taken }) {
   const $ = (s) => document.querySelector(s);
   const DRAFT = 'mtb-route-draft.v1';
   const STYLES = [['trails', 'Trails'], ['tracks', 'Dirt roads'], ['roads', 'Paved roads']];
@@ -253,6 +253,7 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
   }
   map.on('click', (e) => {
     if (e.originalEvent.target.closest('.wp, .maplibregl-popup')) return;
+    if (taken()) return; // the click sets an emergency exit
     const wasOpen = popup.isOpen(), place = placeAt(e.point), at = e.lngLat.toArray();
     popup.remove();
     if (place) { card(place); return; }
@@ -462,7 +463,7 @@ function createRoutePlanner({ map, dem, calcOpts, toast, esc, km, m0, fig, legen
   $('#rUndo').onclick = undo;
   $('#rRedo').onclick = redo;
 
-  return { open, close, clear, load, render, placeAt, viewChanged, get on() { return on; }, get stats() { return stats; } };
+  return { open, close, clear, load, render, placeAt, viewChanged, readTile, closeCard: () => popup.remove(), get on() { return on; }, get stats() { return stats; } };
 }
 
 // Finds places by name with Nominatim, OpenStreetMap's search. Its rules: at most one request a second,

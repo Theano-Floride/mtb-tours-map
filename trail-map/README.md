@@ -13,11 +13,13 @@ If your browser blocks it from a file, run `python3 -m http.server` inside the f
 - Draw a route: click the map to add points and the line follows trails and roads between them. Prefer trails, dirt roads or paved roads; drag points or the line; straight lines, undo and redo, back to start, reverse; live distance, climbing, profile and what you ride on; save it as a trail or download a GPX. Saved trails count as ways too, and any of them can be changed as a new route. An unfinished route is kept in this browser.
 - Click a place (peak, viewpoint, water, café, parking and more, from zoom 14) or any spot: a card shows what it is and how high, and starts a route there or adds it to the one being drawn.
 - Find a place by name (press Enter).
+- Emergency exits: opening a trail suggests the spots where a group can leave it for a road or dirt road, with the walk out, the longest part without an exit, and coordinates to give to rescuers. The guide adds, names, notes, checks or removes them. They show on the map and the profile.
 - Guide fields: country and region (asked when a file is added; the tour planner filters by them), technical grade S0–S5, type (Downhill / Climb / Mixed, suggested automatically), notes, reverse direction.
 - Map: our own light outdoor map (forests, contour lines, trails coloured by OpenStreetMap's S grade, roads, names), satellite or OpenTopoMap, 3D terrain, trails coloured by level, selected trail coloured by slope, hover the profile to see the spot on the map.
 - A signed-in guide's trails are saved to their account (table `guide_trails`, private to them) and feed the tour planner. For everyone else the library is saved in this browser. Use Export / Import library (.json) to back it up or move it to another computer.
 
 ## Guesses to confirm
+- Exits: at most 2 km on foot, at least 250 m apart, dirt roads count as reachable by car unless OpenStreetMap grades them S3 or harder (constants at the top of exits.js).
 - The slope limits for each level (`LEVEL_LIMITS` in terrain.js).
 - How much each style avoids each kind of way (`STYLES` and `HARD` in router.js), and the riding time (the tour planner's Intermediate pace).
 - Level names and colours, and using the S0–S5 singletrail scale for technical grade.
@@ -27,4 +29,4 @@ If your browser blocks it from a file, run `python3 -m http.server` inside the f
 - Samples are made-up lines near Finale Ligure, only for trying the app.
 
 ## Files
-index.html, app.js (interface), terrain.js (elevation maths, also runs in Node), router.js (finds the way, also runs in Node), route-planner.js (drawing routes), map-style.js (the outdoor map and its places), poi-icons.js (Maki signs, CC0), lib/ (MapLibre GL 4.7.1, @mapbox/vector-tile 3.0.0 with pbf 5.2.1, maplibre-contour, shpjs 6.1.0, togeojson 5.8.1), samples/. Shared with the planner: ../guide-trails.js (countries, regions, loading saved trails).
+index.html, app.js (interface), terrain.js (elevation maths, also runs in Node), router.js (finds the way, also runs in Node), exits.js (suggests emergency exits, also runs in Node), route-planner.js (drawing routes), map-style.js (the outdoor map and its places), poi-icons.js (Maki signs, CC0), lib/ (MapLibre GL 4.7.1, @mapbox/vector-tile 3.0.0 with pbf 5.2.1, maplibre-contour, shpjs 6.1.0, togeojson 5.8.1), samples/. Shared with the planner: ../guide-trails.js (countries, regions, loading saved trails).

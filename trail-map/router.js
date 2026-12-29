@@ -392,5 +392,5 @@
     return out;
   }
 
-  return { Router, RouteError, STYLES, decodeWays, describe, label, toUnits, toLngLat };
+  return { Router, RouteError, Heap, STYLES, decodeWays, describe, label, toUnits, toLngLat, xy, closest, metresPerUnit };
 });
