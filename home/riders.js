@@ -3,7 +3,7 @@
 {
 const NS = 'http://www.w3.org/2000/svg';
 const still = matchMedia('(prefers-reduced-motion:reduce)');
-const WHEEL = 8.6, REAR = -15, FRONT = 17, BB = [-2, 1], CRANK = 3.8;
+const WHEEL = 8.6, REAR = -15, FRONT = 17, BB = [-2, 1], CRANK = 3.8, CADENCE = 2.6;
 
 const make = (tag, attrs, parent) => {
   const node = document.createElementNS(NS, tag);
@@ -78,18 +78,24 @@ function start(svg) {
   };
   const parts = drawRider(svg.querySelector('.riders'));
   const size = tall ? .92 : 1.3;
-  let t = tall ? .2 : .14, tilt = 0, crouch = 0, spin = 0, time = 0;
+  let t = tall ? .2 : .14, tilt = 0, crouch = 0, downhill = false, spin = 0, turn = 0, time = 0;
 
   function place(dt) {
-    const reach = 17 * size / length, [x, y] = at(t), a = at(t - reach), b = at(t + reach);
+    const reach = 24 * size / length, [x, y] = at(t), a = at(t - reach), b = at(t + reach);
     const angle = Math.atan2(b[1] - a[1], Math.max(1, Math.abs(b[0] - a[0]))) * 180 / Math.PI;
     const speed = (tall ? .6 : 1) * (32 + 16 * Math.max(-1, Math.min(1, angle / 30)));
-    const ease = dt ? Math.min(1, dt * 5) : 1;
+    const ease = dt ? Math.min(1, dt * 2.5) : 1;
     time += dt;
     t += speed * dt / length;
     if (t > 1) t = 0;
     tilt += (Math.max(-34, Math.min(34, angle)) - tilt) * ease;
-    crouch += ((tilt > 7 ? 1 : 0) - crouch) * ease;
+    if (tilt > 9) downhill = true;
+    else if (tilt < 3) downhill = false;
+    crouch += ((downhill ? 1 : 0) - crouch) * ease;
+    // About 25 turns a minute; downhill the pedals glide to level and stay there.
+    const whole = 2 * Math.PI;
+    if (downhill) turn += Math.min((Math.ceil(turn / whole - 1e-3) * whole - turn), CADENCE * dt);
+    else turn += CADENCE * dt;
     spin += speed * dt / WHEEL;
     const ends = Math.min(1, t * length / 18, (1 - t) * length / 18);
 
@@ -98,9 +104,9 @@ function start(svg) {
     g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${size}) rotate(${tilt.toFixed(1)}) translate(0 ${-WHEEL})`);
     for (const w of wheels) w.node.setAttribute('transform', `translate(${w.x} 0) rotate(${(spin * 57.3 % 360).toFixed(0)})`);
     // Seated and pedalling uphill; standing low over the bike with level pedals downhill.
-    const bob = crouch * Math.sin(time * 9) * .7;
+    const bob = crouch * Math.sin(time * 3.2) * .4;
     const hip = mix([-6.6, -17], [-11, -19.5 + bob], crouch), shoulder = mix([2.4, -29], [2.2, -26 + bob], crouch);
-    const turn = spin * .55 * (1 - crouch), foot = [CRANK * Math.cos(turn), CRANK * Math.sin(turn)];
+    const foot = [CRANK * Math.cos(turn), CRANK * Math.sin(turn)];
     const near = [BB[0] + foot[0], BB[1] + foot[1]], far = [BB[0] - foot[0], BB[1] - foot[1]];
     setLeg(farLeg, hip, far);
     setLeg(nearLeg, hip, near);
