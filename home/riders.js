@@ -1,16 +1,9 @@
-// Riders on the home page picture. Each one follows a drawn trail: slower uphill,
-// faster downhill, out of sight where the trail goes behind a ridge.
+// The enduro rider on the home page picture. Follows the ridge trail from left to right:
+// slower uphill, faster downhill.
 {
 const NS = 'http://www.w3.org/2000/svg';
 const still = matchMedia('(prefers-reduced-motion:reduce)');
-const JERSEYS = ['#f4552f', '#ffd23e', '#2f7de0', '#f6f3e8', '#e0397c', '#ff8a1f', '#35c3c1'];
-// trail: 0 is the ridge from Paphos Forest to Machairas, 1 to 4 are the descents.
-const RIDERS = [
-  { trail: 4, start: .10 }, { trail: 4, start: .045 }, { trail: 4, start: .155 },
-  { trail: 4, start: .66 }, { trail: 4, start: .72 },
-  { trail: 0, start: .25 }, { trail: 1, start: .45 }, { trail: 2, start: .5 }, { trail: 3, start: .7 },
-];
-const WHEEL = 7, REAR = -11, FRONT = 11, CRANK = 3.4;
+const WHEEL = 8.6, REAR = -15, FRONT = 17, BB = [-2, 1], CRANK = 3.8;
 
 const make = (tag, attrs, parent) => {
   const node = document.createElementNS(NS, tag);
@@ -19,94 +12,116 @@ const make = (tag, attrs, parent) => {
   return node;
 };
 
-function drawRider(parent, jersey) {
+function drawRider(parent) {
   const g = make('g', { class: 'rider' }, parent);
-  const line = (d, stroke, width) => make('path', { d, style: `stroke:${stroke};stroke-width:${width}` }, g);
-  make('ellipse', { cx: 0, cy: WHEEL + .6, rx: 17, ry: 2, fill: '#101a10', opacity: .35 }, g);
-  const farLeg = line('', '#141c22', 2.8);
+  const line = (d, stroke, width, to = g) => make('path', { d, style: `stroke:${stroke};stroke-width:${width}` }, to);
+  const leg = () => ({ skin: line('', '#d9a37c', 2.8), shorts: line('', '#1d262c', 4.8), pad: line('', '#0f1518', 3.8), shoe: line('', '#0f1518', 2.6) });
+  make('ellipse', { cx: 1, cy: WHEEL + .8, rx: 25, ry: 2.4, fill: '#101a10', opacity: .35 }, g);
+  const farLeg = leg();
   const wheels = [REAR, FRONT].map((x) => {
     const w = make('g', {}, g);
-    make('circle', { r: WHEEL - .8, style: 'fill:rgb(255 255 255 / .28);stroke:#12181a;stroke-width:2' }, w);
-    make('path', { d: 'M-5.6 0H5.6M0-5.6V5.6', style: 'stroke:#e8ece6;stroke-width:.7' }, w);
+    make('circle', { r: WHEEL - .4, style: 'fill:none;stroke:#0d1113;stroke-width:1.6;stroke-dasharray:1.5 1.2' }, w);
+    make('circle', { r: WHEEL - 1.7, style: 'fill:rgb(20 28 30 / .22);stroke:#14191b;stroke-width:2.6' }, w);
+    make('circle', { r: WHEEL - 3.2, style: 'fill:none;stroke:#cfd6d2;stroke-width:.6' }, w);
+    line('M-5.4 0H5.4M0-5.4V5.4M-3.8-3.8L3.8 3.8M-3.8 3.8L3.8-3.8', '#dfe5e0', .45, w);
+    make('circle', { r: 2.3, style: 'fill:none;stroke:#aab4b2;stroke-width:.9' }, w);
     return { node: w, x };
   });
-  line(`M${REAR} 0L-1 0L-4-9.5L7.5-11L-1 0M${REAR} 0L-4-9.5M${FRONT} 0L7.5-11L7-14.5L9.5-15`, '#f3f5ee', 1.9);
-  const nearLeg = line('', '#26333b', 3);
-  const body = line('', jersey, 5.4);
-  const arm = line('', jersey, 2.6);
+  // Rear triangle, coil shock, low frame, dropper post and saddle, long fork, wide bar.
+  line(`M${REAR} 0L${BB}M${REAR} 0L-4.6-7.4`, '#c8420c', 1.9);
+  line('M-4.2-7L3.6-5.6', '#14191b', 2.6);
+  line('M-3-6.8L2.4-5.8', '#ffd23e', 2.2).style.strokeDasharray = '.8 .7';
+  line(`M${BB}L-5-9.4M-5-9.4L9.6-13.8`, '#ff5a1f', 2.3);
+  line(`M${BB}L10-12.6`, '#ff5a1f', 3.5);
+  line('M-5-9.4L-6.3-14', '#14191b', 1.5);
+  line('M-10-14.8L-3.4-14.2', '#14191b', 2);
+  line('M9.4-15L13-7.4', '#d9b45a', 2);
+  line(`M12.6-8.2L${FRONT} 0`, '#14191b', 3.1);
+  line('M9.4-15L9-17.2L7.6-18.4', '#14191b', 2);
+  make('circle', { cx: BB[0], cy: BB[1], r: 2.4, style: 'fill:#14191b;stroke:#aab4b2;stroke-width:.6' }, g);
+  const crank = line('', '#aab4b2', 1.3);
+  const nearLeg = leg();
+  const pack = line('', '#28323a', 4.6);
+  const body = line('', '#1f8fd6', 6.6);
+  const stripe = line('', '#d3e67c', 1.5);
+  const arm = line('', '#1f8fd6', 3.3);
+  const forearm = line('', '#1874b0', 2.7);
+  const glove = make('circle', { r: 1.7, style: 'fill:#14191b;stroke:none' }, g);
+  // Full-face helmet with visor and goggles.
   const head = make('g', {}, g);
-  make('circle', { r: 3.1, style: 'fill:#e3b48f;stroke:none' }, head);
-  make('path', { d: 'M-4 0A4 4 0 0 1 4.6-.6Z', style: `fill:#fff;stroke:#12181a;stroke-width:.7` }, head);
-  return { g, farLeg, nearLeg, wheels, body, arm, head };
+  make('path', { d: 'M-4.6 1.6C-5.8-5.6 4.4-6.6 5-1L5.2 1.4L6.6 3.4L4.4 5L-1.6 4.4C-3.4 4.2-4.4 3.2-4.6 1.6Z', style: 'fill:#f6f3e8;stroke:#14191b;stroke-width:.8' }, head);
+  make('path', { d: 'M1-1.4L5.2-1.2L5.4 1.4L1.6 1.6Z', style: 'fill:#ff8a1f;stroke:#14191b;stroke-width:.8' }, head);
+  make('path', { d: 'M.6-3.4L8.6-4.6L5-1.9Z', style: 'fill:#ff5a1f;stroke:#14191b;stroke-width:.6' }, head);
+  return { g, farLeg, nearLeg, wheels, crank, pack, body, stripe, arm, forearm, glove, head };
 }
 
-// Hip to foot with the knee bent forward.
-function leg(hip, angle) {
-  const foot = [-1 + CRANK * Math.cos(angle), CRANK * Math.sin(angle)];
-  const dx = foot[0] - hip[0], dy = foot[1] - hip[1], dist = Math.hypot(dx, dy), bone = 9.6;
+const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+
+// Hip to pedal with the knee bent forward.
+function setLeg(leg, hip, pedal) {
+  const dx = pedal[0] - hip[0], dy = pedal[1] - hip[1], dist = Math.hypot(dx, dy), bone = 11.8;
   const bend = Math.sqrt(Math.max(0, bone * bone - dist * dist / 4));
-  const knee = [(hip[0] + foot[0]) / 2 + bend * dy / dist, (hip[1] + foot[1]) / 2 - bend * dx / dist];
-  return `M${hip}L${knee}L${foot}`;
+  const knee = [(hip[0] + pedal[0]) / 2 + bend * dy / dist, (hip[1] + pedal[1]) / 2 - bend * dx / dist];
+  leg.skin.setAttribute('d', `M${knee}L${pedal}`);
+  leg.shorts.setAttribute('d', `M${hip}L${mix(hip, knee, .8)}`);
+  leg.pad.setAttribute('d', `M${mix(hip, knee, .96)}L${knee}L${mix(knee, pedal, .3)}`);
+  leg.shoe.setAttribute('d', `M${pedal[0] - 1.8} ${pedal[1] - .6}L${pedal[0] + 2.8} ${pedal[1] - .2}`);
 }
 
 function start(svg) {
-  const layer = svg.querySelector('.riders'), tall = svg.classList.contains('tall');
-  const routes = [...svg.querySelectorAll('.route')].map((path) => {
-    const length = path.getTotalLength(), n = Math.ceil(length / 3);
-    return {
-      length, n,
-      points: Array.from({ length: n + 1 }, (_, i) => path.getPointAtLength(length * i / n)),
-      hidden: path.dataset.hidden ? path.dataset.hidden.split(',').map((r) => r.split(' ').map(Number)) : [],
-    };
-  });
-  const at = (route, t) => {
-    const x = Math.max(0, Math.min(1, t)) * route.n, i = Math.min(route.n - 1, Math.floor(x)), f = x - i;
-    const a = route.points[i], b = route.points[i + 1];
-    return [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f];
+  const path = svg.querySelector('.route'), tall = svg.classList.contains('tall');
+  const length = path.getTotalLength(), n = Math.ceil(length / 3);
+  const points = Array.from({ length: n + 1 }, (_, i) => path.getPointAtLength(length * i / n));
+  const at = (t) => {
+    const x = Math.max(0, Math.min(1, t)) * n, i = Math.min(n - 1, Math.floor(x));
+    return mix([points[i].x, points[i].y], [points[i + 1].x, points[i + 1].y], x - i);
   };
-  const list = tall ? RIDERS.filter((_, i) => i !== 2 && i !== 4) : RIDERS;
-  const riders = list.map((r, i) => {
-    const route = routes[r.trail];
-    return { route, t: r.start, descent: r.trail < 4, face: 1, tilt: 0, show: 1, spin: i, parts: drawRider(layer, JERSEYS[i % JERSEYS.length]) };
-  });
-  const size = tall ? .82 : 1.12;
+  const parts = drawRider(svg.querySelector('.riders'));
+  const size = tall ? .92 : 1.3;
+  let t = tall ? .2 : .14, tilt = 0, crouch = 0, spin = 0, time = 0;
 
-  function place(r, dt) {
-    const reach = 9 / r.route.length;
-    const [x, y] = at(r.route, r.t), a = at(r.route, r.t - reach), b = at(r.route, r.t + reach);
-    const dx = b[0] - a[0], dy = b[1] - a[1], run = Math.hypot(dx, dy) || 1, slope = dy / run;
-    const speed = r.descent ? 26 : 15 + 14 * slope;
-    r.t += speed * dt / r.route.length;
-    if (r.t > 1) r.t = 0;
-    if (Math.abs(dx) > run * .22) r.face = Math.sign(dx);
-    const target = Math.max(-28, Math.min(28, Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI));
+  function place(dt) {
+    const reach = 17 * size / length, [x, y] = at(t), a = at(t - reach), b = at(t + reach);
+    const angle = Math.atan2(b[1] - a[1], Math.max(1, Math.abs(b[0] - a[0]))) * 180 / Math.PI;
+    const speed = (tall ? .6 : 1) * (32 + 16 * Math.max(-1, Math.min(1, angle / 30)));
     const ease = dt ? Math.min(1, dt * 5) : 1;
-    r.tilt += (target - r.tilt) * ease;
-    const behind = r.route.hidden.some(([p, q]) => r.t >= p && r.t <= q);
-    r.show += ((behind ? 0 : 1) - r.show) * ease;
-    const ends = Math.min(1, r.t * r.route.length / 14, (1 - r.t) * r.route.length / 14);
-    r.spin += speed * dt / WHEEL;
+    time += dt;
+    t += speed * dt / length;
+    if (t > 1) t = 0;
+    tilt += (Math.max(-34, Math.min(34, angle)) - tilt) * ease;
+    crouch += ((tilt > 7 ? 1 : 0) - crouch) * ease;
+    spin += speed * dt / WHEEL;
+    const ends = Math.min(1, t * length / 18, (1 - t) * length / 18);
 
-    const { g, farLeg, nearLeg, wheels, body, arm, head } = r.parts, down = r.tilt > 8;
-    g.setAttribute('opacity', (r.show * Math.max(0, ends)).toFixed(2));
-    g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${size * r.face} ${size}) rotate(${r.tilt.toFixed(1)}) translate(0 ${-WHEEL})`);
-    for (const w of wheels) w.node.setAttribute('transform', `translate(${w.x} 0) rotate(${(r.spin * 57.3 % 360).toFixed(0)})`);
-    // Seated and pedalling on the way up, off the saddle with level pedals on the way down.
-    const hip = down ? [-7, -14.5] : [-4.5, -12.5], shoulder = down ? [1.5, -21] : [2.5, -22.5];
-    const pedal = down ? 0 : r.spin * .55;
-    farLeg.setAttribute('d', leg(hip, pedal + Math.PI));
-    nearLeg.setAttribute('d', leg(hip, pedal));
+    const { g, farLeg, nearLeg, wheels, crank, pack, body, stripe, arm, forearm, glove, head } = parts;
+    g.setAttribute('opacity', Math.max(0, ends).toFixed(2));
+    g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${size}) rotate(${tilt.toFixed(1)}) translate(0 ${-WHEEL})`);
+    for (const w of wheels) w.node.setAttribute('transform', `translate(${w.x} 0) rotate(${(spin * 57.3 % 360).toFixed(0)})`);
+    // Seated and pedalling uphill; standing low over the bike with level pedals downhill.
+    const bob = crouch * Math.sin(time * 9) * .7;
+    const hip = mix([-6.6, -17], [-11, -19.5 + bob], crouch), shoulder = mix([2.4, -29], [2.2, -26 + bob], crouch);
+    const turn = spin * .55 * (1 - crouch), foot = [CRANK * Math.cos(turn), CRANK * Math.sin(turn)];
+    const near = [BB[0] + foot[0], BB[1] + foot[1]], far = [BB[0] - foot[0], BB[1] - foot[1]];
+    setLeg(farLeg, hip, far);
+    setLeg(nearLeg, hip, near);
+    crank.setAttribute('d', `M${far}L${near}`);
+    const back = mix(hip, shoulder, .42);
+    pack.setAttribute('d', `M${back[0] - 2.6} ${back[1] - 2.2}L${shoulder[0] - 3.4} ${shoulder[1] - 1.6}`);
     body.setAttribute('d', `M${hip}L${shoulder}`);
-    arm.setAttribute('d', `M${shoulder}L${down ? [6.5, -19.5] : [6, -17.5]}L9.5-15`);
-    head.setAttribute('transform', `translate(${shoulder[0] + 2.6} ${shoulder[1] - 4.6})`);
+    stripe.setAttribute('d', `M${mix(hip, shoulder, .25)}L${mix(hip, shoulder, .8)}`);
+    const elbow = mix([6.6, -22.6], [8.4, -24.6 + bob], crouch), hand = [7.8, -18.6];
+    arm.setAttribute('d', `M${shoulder}L${elbow}`);
+    forearm.setAttribute('d', `M${elbow}L${hand}`);
+    glove.setAttribute('cx', hand[0]);
+    glove.setAttribute('cy', hand[1]);
+    head.setAttribute('transform', `translate(${shoulder[0] + 3} ${shoulder[1] - 6.6}) rotate(${(-tilt * .5).toFixed(1)})`);
   }
-  riders.forEach((r) => place(r, 0));
+  place(0);
 
   let last = 0, frame = 0, seen = false;
   const tick = (now) => {
-    const dt = Math.min(.05, (now - last) / 1000);
+    place(Math.min(.05, (now - last) / 1000));
     last = now;
-    riders.forEach((r) => place(r, dt));
     frame = requestAnimationFrame(tick);
   };
   const update = () => {
