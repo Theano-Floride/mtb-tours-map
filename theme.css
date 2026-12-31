@@ -11,3 +11,7 @@
 @media (max-width:920px) { .site-nav { font-size:16px; column-gap:16px; } .site-nav a { white-space:nowrap; } .site-nav .name { font-size:1.35rem; } .site-nav .button { padding-inline:16px; } }
 @media (max-width:760px) { .site-nav a:not(.name, .button, .sos) { display:none; } }
 .site-bar { padding-inline:max(5vw,20px); }
+/* The logo is home/logo.svg everywhere. The small icon is home/icon.svg, with home/icon-180.png drawn from it for phones. To change the logo, replace those files and raise ?v=. */
+[data-site-name] { display:inline-block !important; flex:none; width:139px; height:36px; min-height:0 !important; overflow:hidden; text-indent:-999px; white-space:nowrap; background:url(home/logo.svg?v=1) 0 50%/contain no-repeat; }
+.site-nav [data-site-name] { width:147px; height:44px; }
+@media (max-width:480px) { .site-nav { column-gap:8px; } .site-nav [data-site-name] { flex:0 1 116px; min-width:0; } .site-nav .button, .site-nav a.sos { flex:none; padding-inline:11px; } }

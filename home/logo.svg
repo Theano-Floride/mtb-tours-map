@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="32 10 618 160" width="618" height="160" fill="none" stroke-linecap="round" stroke-linejoin="round"><title>Pantu</title>
+<path stroke="#f2f4ec" stroke-width="15" d="M62,160 v-120 h35 c60,0 60,80 0,80 h-35"/>
+<path stroke="#d3e67c" stroke-width="5" d="M84,62 h14 c24,0 24,36 0,36 h-14 M38,160 v-144 h62 c92,0 92,128 0,128 h-14"/>
+<path stroke="#f2f4ec" stroke-width="7.5" transform="translate(195,40) scale(2)" d="M0,60 l20,-60 l20,60 m-32,-20 h24 M64,60 v-60 l36,60 v-60 M122,0 h40 m-20,0 v60 M182,0 v40 a20,20 0 0 0 40,0 v-40"/>
+</svg>
