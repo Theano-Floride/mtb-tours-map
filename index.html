@@ -18,7 +18,7 @@
   /* One sheet of contour lines under the whole page; the tile repeats without a seam. */
   body::before { content:""; position:absolute; inset:0; z-index:-1; background:url(home/contours-tile.svg) 50% 0/1700px; opacity:.19; }
   h1, h2, h3, .name, .num { font-family:Quicksand,system-ui,sans-serif; font-weight:700; line-height:1.05; margin:0; text-wrap:balance; }
-  h1 { color:#fff; font-size:clamp(2.05rem,min(5vw,8vh),4.4rem); text-align:center; }
+  h1 { color:#fff; font-size:clamp(1.7rem,min(4.4vw,5.4vh),3rem); text-align:center; text-shadow:0 1px 16px rgb(8 38 66 / .5); }
   h2 { font-size:clamp(2rem,3.6vw,2.9rem); }
   h3 { font-size:1.75rem; }
   p { margin:0; color:var(--mist); max-width:56ch; }
@@ -28,6 +28,8 @@
   .band, .hero { padding-inline:max(5vw,20px); }
 
   .hero { position:relative; z-index:1; height:var(--hero); display:flex; flex-direction:column; }
+  /* The title sits midway between the menu (84px high) and the skyline (.53 of the hero, see .scene). */
+  .hero .intro { position:absolute; inset:84px 0 auto; height:calc(var(--hero)*.53 - 84px); padding:0 max(5vw,20px); margin:0 auto; display:grid; place-content:center; }
   /* The picture starts at the top of the page and goes on behind the two cards, fading
      into the dark green. The skyline sits just below the middle
      of the first screen on every screen size, so the title above it is always on blue sky. */
@@ -49,7 +51,6 @@
 
   .button { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:6px; background:var(--lichen); color:#10200f; font-weight:600; text-decoration:none; }
   .button:hover { background:#e2f09d; }
-  .intro { width:100%; padding-top:clamp(12px,4vh,52px); }
   .choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; max-width:940px; margin:-40px auto 0; }
   .choice { display:flex; flex-direction:column; gap:12px; padding:clamp(20px,2.4vw,30px); border-radius:10px; background:var(--moss); }
   .choice p { font-size:1.05rem; color:#c9d8c9; }
