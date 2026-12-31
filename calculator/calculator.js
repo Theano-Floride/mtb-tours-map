@@ -244,9 +244,9 @@
   });
 
   /* ---------- PDF: A4 pages drawn on a canvas, so names in any alphabet print correctly ---------- */
-  const FONT = 'Barlow, Arial, sans-serif', GREEN = '#1d5a38', INK = '#1d2620', GREY = '#5a665d', LINE = '#d3ddd5';
+  const FONT = 'Quicksand, Arial, sans-serif', GREEN = '#1d5a38', INK = '#1d2620', GREY = '#5a665d', LINE = '#d3ddd5';
   async function buildPdf(blocks) {
-    try { await Promise.all(['400', '600'].map(w => document.fonts.load(`${w} 26px Barlow`))); } catch { /* falls back to Arial */ }
+    try { await Promise.all(['400', '600'].map(w => document.fonts.load(`${w} 26px Quicksand`))); } catch { /* falls back to Arial */ }
     const W = 1240, H = 1754, M = 110, CW = W - 2 * M;
     let pages, ctx, y, fs, lh;
     const page = () => {

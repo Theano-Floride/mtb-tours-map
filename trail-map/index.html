@@ -8,14 +8,14 @@
 <meta name="description" content="3D terrain map for mountain bike guides: draw new routes that follow trails and roads, upload trail shapefiles, GPX or KML, see distance, climbing, descent and slope profile, and set a level per trail.">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="../theme.css?v=4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400..700&display=swap">
+<link rel="stylesheet" href="../theme.css?v=5">
 <style>
 :root{--bg:var(--night);--panel:var(--forest);--line:var(--edge);--ink:var(--bone);--mute:var(--mist);--accent:var(--lichen);--g1:#4cc47c;--g2:#5fa3f7;--g3:#f2606c;--g4:#f2f2f2}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:100%;overflow:hidden}
-h1,h2,.fig-n{font-family:"Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:-.01em;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 15px/1.45 Quicksand,system-ui,sans-serif;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:100%;overflow:hidden}
+h1,h2,.fig-n{font-family:Quicksand,system-ui,sans-serif;letter-spacing:-.01em;margin:0}
 h1{font-size:30px;line-height:1.05}
 h2{font-size:26px;line-height:1.1}
 button,select,input,textarea{font:inherit;color:inherit}
@@ -41,7 +41,7 @@ button.link{min-height:0;padding:0;border:0;background:none;color:var(--accent);
 #list li.sel{background:color-mix(in srgb,var(--accent) 14%,var(--bg))}
 #list .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #list .meta{grid-column:2/4;color:var(--mute);font-size:13px}
-#list .km{font-family:"Barlow Condensed",sans-serif;font-size:18px;white-space:nowrap}
+#list .km{font-family:Quicksand,system-ui,sans-serif;font-size:18px;white-space:nowrap}
 .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line)}
 .side-foot{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap}
 .side-foot button{font-size:13px;min-height:36px;padding:0 10px}
@@ -57,7 +57,7 @@ main{display:grid;grid-template-rows:minmax(320px,1fr) auto;overflow:hidden}
 #sheet{border-top:1px solid var(--line);max-height:46vh;overflow:auto;padding:14px clamp(14px,2vw,24px) 18px}
 .empty{display:grid;gap:8px;max-width:640px}
 .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-#tName{font-family:"Barlow Condensed",sans-serif;font-size:26px;font-weight:700;border-color:transparent;padding:2px 6px;min-width:0;flex:1 1 260px}
+#tName{font-family:Quicksand,system-ui,sans-serif;font-size:26px;font-weight:700;border-color:transparent;padding:2px 6px;min-width:0;flex:1 1 260px}
 #tName:hover{border-color:var(--line)}
 .levels{display:flex;flex-wrap:wrap;gap:6px}
 .levels button{display:flex;gap:8px;align-items:center;font-size:14px;min-height:36px}
@@ -90,16 +90,16 @@ dialog label{display:grid;gap:4px;font-size:14px}
 #planBar{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);display:none;align-items:center;gap:6px;padding:6px 14px 6px 6px;border-radius:12px;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);z-index:2;white-space:nowrap}
 .planning :not(.card-open)>#planBar{display:flex}.planning #toast{bottom:104px}#planBar.working span{opacity:.5}
 button:disabled{opacity:.45;cursor:default}button:disabled:hover{border-color:var(--line)}
-button.wp{min-height:0}.wp{width:28px;height:28px;padding:0;border-radius:50%;border:2.5px solid #fff;background:#24583c;color:#fff;font:600 13px/1 Barlow,sans-serif;cursor:grab}
+button.wp{min-height:0}.wp{width:28px;height:28px;padding:0;border-radius:50%;border:2.5px solid #fff;background:#24583c;color:#fff;font:600 13px/1 Quicksand,sans-serif;cursor:grab}
 .wp.start{background:#2e9e4f}.wp.finish{background:#d7263d}.wp.ghost{background:var(--accent)}
 .wp-popup .maplibregl-popup-content{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}.wp-popup .maplibregl-popup-tip{border-top-color:var(--bg);border-bottom-color:var(--bg)}
-.wp-menu{display:grid;gap:6px;min-width:190px;max-width:260px}.wp-menu strong{font:700 20px/1.1 "Barlow Condensed",sans-serif}.wp-menu p{margin:0 0 4px;color:var(--mute);font-size:13px}.wp-menu p i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.wp-menu{display:grid;gap:6px;min-width:190px;max-width:260px}.wp-menu strong{font:700 20px/1.1 Quicksand,system-ui,sans-serif}.wp-menu p{margin:0 0 4px;color:var(--mute);font-size:13px}.wp-menu p i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 .stops{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.stops button{min-height:36px;font-size:14px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stops b{color:var(--accent);margin-right:6px}
 .opt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-right:14px}.opt>span{font-size:13px;color:var(--mute)}
 .opt button{font-size:14px;min-height:36px}.opt button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
-#rName{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700;flex:1 1 240px}
+#rName{font-family:Quicksand,system-ui,sans-serif;font-size:24px;font-weight:700;flex:1 1 240px}
 .warn{color:var(--accent)}
-button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:6px;border:2px solid #fff;background:#0a7d43;color:#fff;font:700 14px/1 Barlow,sans-serif}button.exit.unchecked{border-style:dashed}
+button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:6px;border:2px solid #fff;background:#0a7d43;color:#fff;font:700 14px/1 Quicksand,sans-serif}button.exit.unchecked{border-style:dashed}
 .adding .maplibregl-canvas{cursor:crosshair!important}
 #exits{margin-top:16px}#exits .row button{min-height:36px;font-size:14px}
 .exits{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px}
@@ -217,6 +217,6 @@ button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:
 <script src="poi-icons.js?v=1"></script>
 <script src="map-style.js?v=2"></script>
 <script src="route-planner.js?v=3"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

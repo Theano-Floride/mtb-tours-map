@@ -3,19 +3,19 @@
 <title>MTB group tour planner</title>
 <link rel="icon" href="../home/icon.svg?v=1" type="image/svg+xml"><link rel="apple-touch-icon" href="../home/icon-180.png?v=1">
 <meta name="claude:search" content="A planner for mountain bike guides that builds a group tour from graded trails. Pick a group level, a target downhill distance and metres of climbing, and it suggests up to three loops with an elevation profile and a timed day schedule. Dark forest green look, like a trailhead sign board with colour-coded trail grades. Also: ride planner, MTB itinerary builder.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:var(--night);--ink:var(--bone);--mut:var(--mist);--line:var(--edge);--card:var(--forest);--acc:var(--lichen);--g1:#4cc47c;--g2:#5fa3f7;--g3:#f2606c;--g4:#f2f2f2;--climb:#8fb69a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+body{margin:0;color:var(--ink);font:500 16px/1.55 Quicksand,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Quicksand,system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px;margin-bottom:12px}
 .band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
 .top{padding-top:12px}.top p{margin:6px 0 18px;color:var(--mist);max-width:70ch}
 .wrap{max-width:1240px;margin:0 auto}
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
 .ctl label{display:grid;gap:4px;font-size:14px;color:var(--mist)}
-input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #56806a;background:var(--moss);color:var(--bone);width:100%}
+input,select{font:16px Quicksand,sans-serif;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #56806a;background:var(--moss);color:var(--bone);width:100%}
 .ctl .chk{display:flex;align-items:center;gap:10px;min-height:44px}.chk input{width:22px;min-height:22px;accent-color:var(--acc)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .grp{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 18px;padding:14px 16px;border:1px solid var(--acc);border-radius:12px;background:var(--card)}.grp div{flex:1 1 320px}.grp b,.grp span{display:block}.grp b{font-weight:600}.grp span{color:var(--mut);font-size:15px;overflow-wrap:anywhere}.grp .btn{text-decoration:none}
@@ -24,10 +24,10 @@ input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border
 .whol label{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.whol label:has(:checked){border-color:var(--acc);background:var(--moss)}.whol input{flex:none;width:22px;min-height:22px;accent-color:var(--acc)}.whol b,.whol small{display:block;overflow-wrap:anywhere}.whol b{font-weight:600;line-height:1.3}.whol small{font-size:14px;color:var(--mut)}
 #whor:not(:empty){margin-top:12px}.top #whor p{margin:0;max-width:none}.top #whor p:first-child{color:var(--ink);font-weight:500}
 .opts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
-.opt{font:600 15px Barlow,sans-serif;min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.opt{font:600 15px Quicksand,sans-serif;min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .opt[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
-.stat b{display:block;font:700 clamp(28px,4vw,40px)/1 'Barlow Condensed',sans-serif;white-space:nowrap}.stat span{font-size:14px;color:var(--mut)}
+.stat b{display:block;font:700 clamp(28px,4vw,40px)/1 Quicksand,system-ui,sans-serif;white-space:nowrap}.stat span{font-size:14px;color:var(--mut)}
 .off{color:#ffb07a;font-weight:600}
 .fig{position:relative;min-height:300px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -35,7 +35,7 @@ input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 .sched{list-style:none;margin:0;padding:0}
 .sched li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
-.sched time{font:700 22px/1.1 'Barlow Condensed',sans-serif;white-space:nowrap}
+.sched time{font:700 22px/1.1 Quicksand,system-ui,sans-serif;white-space:nowrap}
 .sched li.empty{display:block}.sched .brk{color:var(--mut)}.sched small{display:block;color:var(--mut);font-size:14px}
 .sched strong{font-weight:600}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;white-space:nowrap;margin-inline-start:6px}
@@ -45,14 +45,14 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n{text-align:end;white-spa
 td select{min-width:8.6em;background:var(--card);color:var(--ink);border-color:var(--line);min-height:38px;padding:4px 6px;font-size:15px}
 .note{font-size:14px;color:var(--mut)}.imp{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px}.imp .note{flex:1 1 280px;margin:0}
 [hidden]{display:none!important}
-.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}.btn input{position:absolute;opacity:0;width:1px;height:1px}.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}.empty{padding:30px;text-align:center;color:var(--mut)}
-.sched .tools{display:flex;gap:6px;margin-top:6px}.sched .tools button{font:500 14px Barlow,sans-serif;min-height:36px;min-width:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.sched .tools button:disabled{opacity:.35;cursor:default}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);font:600 15px Quicksand,sans-serif;cursor:pointer}.btn input{position:absolute;opacity:0;width:1px;height:1px}.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}.empty{padding:30px;text-align:center;color:var(--mut)}
+.sched .tools{display:flex;gap:6px;margin-top:6px}.sched .tools button{font:500 14px Quicksand,sans-serif;min-height:36px;min-width:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.sched .tools button:disabled{opacity:.35;cursor:default}
 .edit{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:16px}.edit label{display:grid;gap:4px;flex:1 1 240px;font-size:14px;color:var(--mist)}
 td input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc)}
 .ass ol{padding-inline-start:20px;max-width:80ch}.ass li{margin-bottom:6px}.ass li b{color:var(--acc)}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.stack td.empty{padding:20px 0;text-align:center}.stack td.empty::before{display:none}}
-</style><link rel="stylesheet" href="../theme.css?v=4"><link rel="stylesheet" href="../access.css?v=1"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="contours">
+</style><link rel="stylesheet" href="../theme.css?v=5"><link rel="stylesheet" href="../access.css?v=2"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="contours">
 <div class="site-bar"><nav class="site-nav" aria-label="Main">
   <a class="name" href="../" data-site-name>Pantu</a>
   <a href="../trail-map/">Trail map</a>

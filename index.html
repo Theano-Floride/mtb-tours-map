@@ -8,17 +8,17 @@
 <link rel="icon" href="home/icon.svg?v=1" type="image/svg+xml"><link rel="apple-touch-icon" href="home/icon-180.png?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=4">
-<link rel="stylesheet" href="home/world-map.css?v=1">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css?v=5">
+<link rel="stylesheet" href="home/world-map.css?v=2">
 <style>
   * { box-sizing:border-box; min-width:0; }
   :root { --hero:clamp(560px,78svh,900px); }
-  body { position:relative; margin:0; background:var(--night); color:var(--bone); font:17px/1.55 Barlow,system-ui,sans-serif; overflow-x:clip; }
+  body { position:relative; margin:0; background:var(--night); color:var(--bone); font:500 17px/1.55 Quicksand,system-ui,sans-serif; overflow-x:clip; }
   /* One sheet of contour lines under the whole page; the tile repeats without a seam. */
   body::before { content:""; position:absolute; inset:0; z-index:-1; background:url(home/contours-tile.svg) 50% 0/1700px; opacity:.19; }
-  h1, h2, h3, .name, .num { font-family:"Barlow Condensed","Arial Narrow",sans-serif; font-weight:700; line-height:1.05; margin:0; text-wrap:balance; }
-  h1 { color:#fff; font-size:clamp(2.6rem,min(5vw,8vh),4.4rem); text-align:center; }
+  h1, h2, h3, .name, .num { font-family:Quicksand,system-ui,sans-serif; font-weight:700; line-height:1.05; margin:0; text-wrap:balance; }
+  h1 { color:#fff; font-size:clamp(2.05rem,min(5vw,8vh),4.4rem); text-align:center; }
   h2 { font-size:clamp(2rem,3.6vw,2.9rem); }
   h3 { font-size:1.75rem; }
   p { margin:0; color:var(--mist); max-width:56ch; }
@@ -77,7 +77,7 @@
   .profile { display:block; width:100%; height:clamp(130px,17vw,210px); }
   .day { list-style:none; margin:auto 0 0; padding:14px 0 0; }
   .day li { display:grid; grid-template-columns:3.6em minmax(0,1fr) auto; gap:12px; padding:8px 0; border-top:1px solid var(--edge); }
-  .day time { font:700 1.2rem/1.3 "Barlow Condensed",sans-serif; color:var(--lichen); }
+  .day time { font:700 1.2rem/1.3 Quicksand,system-ui,sans-serif; color:var(--lichen); }
   .day span:last-child { color:var(--mist); }
   .meter { margin:auto 0 0; padding-top:18px; display:grid; gap:14px; }
   .meter div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }

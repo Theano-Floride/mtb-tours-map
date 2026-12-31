@@ -457,7 +457,7 @@ function drawProfile() {
   lo = Math.floor(lo / yStep) * yStep; hi = Math.ceil(hi / yStep) * yStep;
   const X = (d) => L + (d / dMax) * (W - L - Rm), Y = (e) => T + (1 - (e - lo) / (hi - lo)) * (H - T - B);
   const ink = getComputedStyle(c).color, mute = css('--mute'), line = css('--line');
-  g.font = '12px Barlow, sans-serif'; g.lineWidth = 1;
+  g.font = '12px Quicksand, sans-serif'; g.lineWidth = 1;
   g.fillStyle = mute; g.strokeStyle = line; g.textAlign = 'right'; g.textBaseline = 'middle';
   for (let e = lo; e <= hi + 0.01; e += yStep) { g.beginPath(); g.moveTo(L, Y(e)); g.lineTo(W - Rm, Y(e)); g.stroke(); g.fillText(m0(e) + ' m', L - 6, Y(e)); }
   const xStep = nice(dMax, W < 520 ? 4 : 8);
