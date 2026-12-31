@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trail map for guides</title>
+<link rel="icon" href="../home/icon.svg?v=1" type="image/svg+xml"><link rel="apple-touch-icon" href="../home/icon-180.png?v=1">
 <meta name="description" content="3D terrain map for mountain bike guides: draw new routes that follow trails and roads, upload trail shapefiles, GPX or KML, see distance, climbing, descent and slope profile, and set a level per trail.">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="../theme.css?v=2">
+<link rel="stylesheet" href="../theme.css?v=4">
 <style>
 :root{--bg:var(--night);--panel:var(--forest);--line:var(--edge);--ink:var(--bone);--mute:var(--mist);--accent:var(--lichen);--g1:#4cc47c;--g2:#5fa3f7;--g3:#f2606c;--g4:#f2f2f2}
 *{box-sizing:border-box;min-width:0}
@@ -117,7 +118,7 @@ button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:
  #planBar{bottom:44px}.planning #toast{bottom:110px}
  #sheet{max-height:none}
 }
-.home{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0 0;color:var(--mute);text-decoration:none;font-weight:500}
+.home{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-6px 0 8px;color:var(--mute);text-decoration:none;font-weight:500}
 .home:hover{color:var(--accent)}
 .maplibregl-ctrl-group{background:var(--forest)}.maplibregl-ctrl-group button{min-height:0;padding:0;border-radius:0;background:none}.maplibregl-ctrl-group button+button{border-top:1px solid var(--line)}.maplibregl-ctrl-icon{filter:invert(1) hue-rotate(180deg)}
 .maplibregl-ctrl.maplibregl-ctrl-attrib{background:rgb(7 18 12/.75);color:var(--bone)}.maplibregl-ctrl-attrib a{color:var(--bone)!important}.maplibregl-ctrl-attrib-button{filter:invert(1)}
@@ -128,7 +129,7 @@ button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:
 <aside class="contours">
   <div class="side-top">
     <div>
-      <a class="home" href="../">←&nbsp;<span data-site-name>MTB Tours Map</span></a>
+      <a class="home" href="../">←&nbsp;<span data-site-name>Pantu</span></a>
       <h1>Trail map</h1>
       <p class="sub">Upload trails or draw new routes, and get their numbers and level.</p>
     </div>
@@ -207,7 +208,7 @@ button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:
 <script src="lib/vector-tile.min.js"></script>
 <script src="router.js?v=2"></script>
 <script src="exits.js?v=2"></script>
-<script src="../config.js?v=4"></script>
+<script src="../config.js?v=5"></script>
 <script>document.querySelector('[data-site-name]').textContent = SITE.name;</script>
 <script src="../lib/supabase.js?v=4"></script>
 <script src="../guide-trails.js?v=1"></script>
