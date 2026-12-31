@@ -74,7 +74,7 @@
   th:not(:first-child), td:not(:first-child) { text-align:right; white-space:nowrap; }
   .none td:nth-child(3) { color:#ffb07a; }
   .total td { font:700 1.6rem/1.2 Quicksand,system-ui,sans-serif; color:var(--lichen); }
-  @media (max-width:480px) { td, th { font-size:.84rem; padding-inline:4px; } .total td { font-size:1.2rem; } }
+  @media (max-width:480px) { .panel :is(td, th) { font-size:.82rem; padding-inline:3px; } .panel .total td { font-size:1.15rem; } }
 
   .tabs { display:flex; gap:6px; margin-top:26px; border-bottom:1px solid var(--edge); }
   .tab { min-height:44px; padding:8px 16px; background:none; border:0; border-bottom:3px solid transparent; color:var(--mist); font:600 1rem Quicksand,sans-serif; cursor:pointer; }
