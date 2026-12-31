@@ -15,8 +15,6 @@
   * { box-sizing:border-box; min-width:0; }
   :root { --hero:clamp(560px,78svh,900px); }
   body { position:relative; margin:0; background:var(--night); color:var(--bone); font:500 17px/1.55 Quicksand,system-ui,sans-serif; overflow-x:clip; }
-  /* One sheet of contour lines under the whole page; the tile repeats without a seam. */
-  body::before { content:""; position:absolute; inset:0; z-index:-1; background:url(home/contours-tile.svg) 50% 0/1700px; opacity:.19; }
   h1, h2, h3, .name, .num { font-family:Quicksand,system-ui,sans-serif; font-weight:700; line-height:1.05; margin:0; text-wrap:balance; }
   h1 { color:#fff; font-size:clamp(1.7rem,min(4.4vw,5.4vh),3rem); text-align:center; text-shadow:0 1px 18px rgb(12 34 26 / .6); }
   h2 { font-size:clamp(2rem,3.6vw,2.9rem); }
@@ -28,18 +26,26 @@
   .band, .hero { padding-inline:max(5vw,20px); }
 
   .hero { position:relative; z-index:1; height:var(--hero); display:flex; flex-direction:column; }
-  /* The title sits midway between the menu (84px high) and the skyline (.53 of the hero, see .scene). */
+  /* The title sits midway between the menu (84px high) and the skyline (.53 of the hero, see .sheet). */
   .hero .intro { position:absolute; inset:84px 0 auto; height:calc(var(--hero)*.53 - 84px); padding:0 max(5vw,20px); margin:0 auto; display:grid; place-content:center; }
-  /* The picture starts at the top of the page and goes on behind the two cards, fading
-     into the dark green. The skyline sits just below the middle
-     of the first screen on every screen size, so the title above it is always on plain sky. */
-  .scene { position:absolute; inset:calc(-1*var(--hero)) 0 0; z-index:-1; overflow:hidden; container-type:inline-size; }
-  .scene picture { position:absolute; inset:0; overflow:hidden; background:linear-gradient(#10271c,#29463a calc(var(--hero)*.2),#6d8a7e calc(var(--hero)*.42),#aebdb1 calc(var(--hero)*.56) calc(var(--hero)*.74),transparent 0); -webkit-mask-image:var(--fade); mask-image:var(--fade);
+  /* The sheet lies under the whole page. At the top is the picture, which goes on behind the two
+     cards and fades into the dark green. The skyline sits just below the middle of the first
+     screen on every screen size, so the title above it is always on plain sky.
+     Over the lower part of the picture come contour lines drawn from the real heights in it
+     (contours-join.svg). They turn into made-up ones, which repeat down the page (contours-free.svg).
+     All of it is measured in --w, the picture's width, so the lines always fit the ground and each other. */
+  .sheet { position:absolute; inset:0; z-index:-1; overflow:hidden; container-type:inline-size; --end:calc(var(--hero) + 440px); }
+  .sheet > * { --w:max(100cqw,var(--hero)*16/9); --top:calc(var(--hero)*.545 - var(--w)*.2635); --left:calc(50cqw - var(--w)/2); }
+  .sheet picture { position:absolute; inset:0 0 auto; height:var(--end); overflow:hidden; background:linear-gradient(#10271c,#29463a calc(var(--hero)*.2),#6d8a7e calc(var(--hero)*.42),#aebdb1 calc(var(--hero)*.56) calc(var(--hero)*.74),transparent 0); -webkit-mask-image:var(--fade); mask-image:var(--fade);
     --fade:linear-gradient(#000 calc(var(--hero)*.7), rgb(0 0 0 / .84) calc(var(--hero)*.92), rgb(0 0 0 / .5) calc(var(--hero) + (100% - var(--hero))*.3), rgb(0 0 0 / .2) calc(var(--hero) + (100% - var(--hero))*.65), transparent); }
-  /* The top of the mountain is .2635 of the picture's width below its upper edge. The phone
-     picture is the middle 40% of the wide one (from .27 to .67), so it is laid out the same way. */
-  .scene img { --w:max(100cqw,var(--hero)*16/9); position:absolute; width:var(--w); max-width:none; height:auto; left:calc(50% - var(--w)/2); top:calc(var(--hero)*.545 - var(--w)*.2635); }
-  @media (max-aspect-ratio:4/5) { .scene img { --w:max(250cqw,var(--hero)*16/9); width:calc(var(--w)*.4); left:calc(50% - var(--w)*.2); } }
+  .sheet img { position:absolute; width:var(--w); max-width:none; height:auto; left:var(--left); top:var(--top); }
+  .lines { position:absolute; inset:0; opacity:.26; -webkit-mask-image:var(--in); mask-image:var(--in); --in:linear-gradient(transparent calc(var(--hero)*.72), #000 calc(var(--hero)*1.1)); }
+  .lines::before, .lines::after { content:""; position:absolute; left:var(--left); width:var(--w); }
+  .lines::before { top:var(--top); height:calc(var(--w)*1.0625); background:url(home/contours-join.svg) 0 0/100% 100%; }
+  .lines::after { top:calc(var(--top) + var(--w)*1.0625); bottom:0; background:url(home/contours-free.svg) 0 0/var(--w) var(--w); }
+  /* The phone picture is the middle 40% of the wide one, from .27 to .67. */
+  @media (max-aspect-ratio:4/5) { .sheet > * { --w:max(250cqw,var(--hero)*16/9); } .sheet img { width:calc(var(--w)*.4); left:calc(50cqw - var(--w)*.2); } .sheet > * { --left:calc(50cqw - var(--w)*.47); } }
+  @media (max-width:760px) { .sheet { --end:calc(var(--hero) + 700px); } }
 
   .button { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:6px; background:var(--lichen); color:#10200f; font-weight:600; text-decoration:none; }
   .button:hover { background:#e2f09d; }
@@ -95,13 +101,16 @@
   @media (max-width:760px) {
     .choices, .tools, .big, .places { grid-template-columns:minmax(0,1fr); }
   }
-  @media (prefers-reduced-motion:no-preference) {
-    .main:not(.behind) { stroke-dasharray:1; animation:ride 3.2s cubic-bezier(.4,0,.3,1) .3s backwards; }
-    @keyframes ride { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
-  }
 </style>
 </head>
 <body>
+<div class="sheet" aria-hidden="true">
+  <picture>
+    <source media="(max-aspect-ratio:4/5)" srcset="home/troodos-tall.webp?v=1">
+    <img src="home/troodos-wide.webp?v=1" alt="">
+  </picture>
+  <div class="lines"></div>
+</div>
 <header class="hero">
   <nav class="site-nav" aria-label="Main">
     <a class="name" href="./" data-site-name>Pantu</a>
@@ -119,12 +128,6 @@
 
 <main>
   <div class="band choices-band">
-    <div class="scene">
-      <picture>
-        <source media="(max-aspect-ratio:4/5)" srcset="home/troodos-tall.webp?v=1">
-        <img src="home/troodos-wide.webp?v=1" alt="">
-      </picture>
-    </div>
     <div class="choices">
       <section class="choice">
         <h2>I am a rider</h2>
