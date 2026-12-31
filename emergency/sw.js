@@ -1,13 +1,13 @@
 'use strict';
 /* Keeps the emergency page on the phone, so it opens without signal. The areas are saved by areas.js, in a cache of their own.
    CHANGE THE VERSION whenever one of these files changes, or phones keep the old one. The list must match index.html. */
-const VERSION = 'mtb-emergency-page-2';
+const VERSION = 'mtb-emergency-page-3';
 const FILES = [
   './',
   'manifest.webmanifest',
   'icon-192.png',
   '../trail-map/lib/maplibre-gl.css',
-  '../theme.css?v=4',
+  '../theme.css?v=5',
   '../trail-map/lib/maplibre-gl.js',
   '../trail-map/lib/vector-tile.min.js',
   '../trail-map/terrain.js?v=2',

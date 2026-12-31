@@ -2,7 +2,7 @@
 .world { padding-top:clamp(48px,7vw,96px); }
 .world h2 + p { margin-top:12px; font-size:1.1rem; }
 .regions { display:flex; flex-wrap:wrap; gap:8px; margin:24px 0 14px; }
-.regions button { min-height:44px; padding:0 16px; border:1px solid var(--edge); border-radius:6px; background:none; color:var(--bone); font:500 1rem Barlow,system-ui,sans-serif; cursor:pointer; }
+.regions button { min-height:44px; padding:0 16px; border:1px solid var(--edge); border-radius:6px; background:none; color:var(--bone); font:500 1rem Quicksand,system-ui,sans-serif; cursor:pointer; }
 .regions button:hover { border-color:var(--lichen); }
 .regions [aria-pressed=true] { background:var(--moss); border-color:var(--lichen); color:var(--lichen); }
 .world-box { position:relative; }
