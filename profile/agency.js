@@ -1,15 +1,15 @@
-// The guide's side: riders who shared their level, the group for the day, and handing it to the planner.
-function createGuideView({ db, busy, must, say }) {
+// The agency's side: riders who shared their level, the group for the day, and its saved tour plans.
+function createAgencyView({ db, busy, must, say }) {
   const $ = (id) => document.getElementById(id);
   let riders = [];
   let picked = null; // share ids, null until the list is first opened
 
   const group = () => riders.filter((r) => picked.has(r.share_id));
 
-  function drawHeading(guide) {
-    $('guideName').textContent = $('guideNameEdit').value = guide.name;
-    $('guideArea').textContent = $('guideAreaEdit').value = guide.area;
-    $('noRiders').textContent = `No riders yet. Ask your riders to open “My profile”, choose “${guide.name}” under “Share with a guide” and press “Share my profile”.`;
+  function drawHeading(agency) {
+    $('agencyName').textContent = $('agencyNameEdit').value = agency.name;
+    $('agencyArea').textContent = $('agencyAreaEdit').value = agency.area;
+    $('noRiders').textContent = `No riders yet. Ask your riders to open “My profile”, choose “${agency.name}” under “Share with an agency” and press “Share my profile”.`;
   }
 
   function drawGroup() {
@@ -69,14 +69,17 @@ function createGuideView({ db, busy, must, say }) {
 
   return {
     drawHeading,
-    async open(guide) {
-      const [list, plan] = await Promise.all([must(db.rpc('my_riders')), loadPlan(db)]);
+    async open(agency) {
+      const [list, plan, tours] = await Promise.all([must(db.rpc('my_riders')), loadPlan(db), must(db.rpc('my_tour_plans'))]);
+      $('noPlans').hidden = tours.length > 0;
+      $('agencyPlans').replaceChildren(...tours.map((tour) => planRow(tour,
+        tour.guides.length ? `shared with ${tour.guides.join(', ')}` : 'not shared yet')));
       riders = list;
       drawPlan($('plan'), db, plan);
       $('planTools').hidden = !plan.unlocked;
       picked ??= new Set(savedShares());
       picked = new Set(riders.map((r) => r.share_id).filter((id) => picked.has(id)));
-      drawHeading(guide);
+      drawHeading(agency);
       drawRiders();
     },
     clear() {

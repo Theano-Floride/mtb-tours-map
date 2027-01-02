@@ -120,6 +120,8 @@ button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:
  #planBar{bottom:44px}.planning #toast{bottom:110px}
  #sheet{max-height:none}
 }
+[hidden]{display:none!important}
+.of-plan :is(h1 + .sub,#drop,.side-foot,#bPlan,#tRev,#tEdit,#tDel,#tAuto,#xAdd,#xAgain){display:none}
 .home{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-6px 0 8px;color:var(--mute);text-decoration:none;font-weight:500}
 .home:hover{color:var(--accent)}
 .maplibregl-ctrl-group{background:var(--forest)}.maplibregl-ctrl-group button{min-height:0;padding:0;border-radius:0;background:none}.maplibregl-ctrl-group button+button{border-top:1px solid var(--line)}.maplibregl-ctrl-icon{filter:invert(1) hue-rotate(180deg)}
@@ -231,6 +233,6 @@ button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:
 <script src="poi-icons.js?v=1"></script>
 <script src="map-style.js?v=2"></script>
 <script src="route-planner.js?v=3"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

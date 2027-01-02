@@ -49,10 +49,11 @@ td select{min-width:8.6em;background:var(--card);color:var(--ink);border-color:v
 .sched .tools{display:flex;gap:6px;margin-top:6px}.sched .tools button{font:500 14px Quicksand,sans-serif;min-height:36px;min-width:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.sched .tools button:disabled{opacity:.35;cursor:default}
 .edit{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:16px}.edit label{display:grid;gap:4px;flex:1 1 240px;font-size:14px;color:var(--mist)}
 td input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc)}
+.save{margin-top:28px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.save>label{display:grid;gap:4px;margin-top:12px;font-size:14px;color:var(--mist)}.save a{text-decoration:none}textarea{font:16px Quicksand,sans-serif;padding:8px 10px;border-radius:8px;border:1px solid #56806a;background:var(--moss);color:var(--bone);width:100%;resize:vertical}
 .ass ol{padding-inline-start:20px;max-width:80ch}.ass li{margin-bottom:6px}.ass li b{color:var(--acc)}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.stack td.empty{padding:20px 0;text-align:center}.stack td.empty::before{display:none}}
-</style><link rel="stylesheet" href="../theme.css?v=6"><link rel="stylesheet" href="../access.css?v=2"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="contours">
+</style><link rel="stylesheet" href="../theme.css?v=6"><link rel="stylesheet" href="../access.css?v=3"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body class="contours">
 <div class="site-bar"><nav class="site-nav" aria-label="Main">
   <a class="name" href="../" data-site-name>Pantu</a>
   <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
@@ -95,7 +96,13 @@ pre,.scroll{overflow-x:auto}
 <div class="imp not-in-sample"><p class="note" id="src" role="status"></p><a class="btn" id="toMap" href="../trail-map/" hidden>Add more trails</a></div>
 <div class="grid" style="margin-top:28px">
 <section><h2>Day schedule</h2><ol class="sched" id="sched"></ol>
-<div class="edit"><label>Add a trail to this plan<select id="add"></select></label><button class="btn" id="undo" type="button" hidden>Undo my changes</button></div><p class="note" id="editmsg" role="status"></p></section>
+<div class="edit"><label>Add a trail to this plan<select id="add"></select></label><button class="btn" id="undo" type="button" hidden>Undo my changes</button></div><p class="note" id="editmsg" role="status"></p>
+<form class="save not-in-sample" id="save"><h2>Save this plan</h2>
+<p class="note">Keep it in your agency profile and share it with a guide. Saving again changes the same plan, also for guides who already have it.</p>
+<div class="ctl"><label>Plan name<input id="ptitle" maxlength="120" required placeholder="For example Troodos day 1"></label><label>Date<input id="pdate" type="date"></label></div>
+<label>Notes for the guide<textarea id="pnotes" maxlength="5000" rows="3" placeholder="Meeting point, phone numbers, lunch stop"></textarea></label>
+<div class="edit"><button class="btn" id="psave">Save plan</button><button class="btn" id="pcopy" type="button" hidden>Save as a new plan</button><a class="btn" id="popen" hidden>Open and share</a></div>
+<p class="note" id="psaid" role="status"></p></form></section>
 <section><h2>Trail library</h2><p class="note" style="margin-top:-6px">Untick a trail to keep it out of the suggestions. <span class="own" hidden>A level you change here also changes in your trail map.</span></p><div class="scroll"><table class="stack" id="tt"><thead><tr><th>Use</th><th>Trail</th><th>Type</th><th>Route</th><th>km</th><th>Up m</th><th>Down m</th><th>Level</th></tr></thead><tbody></tbody></table></div></section>
 </div>
 <section class="ass not-in-sample" style="margin-top:36px"><h2>Guesses to confirm</h2><ol>
@@ -113,7 +120,7 @@ pre,.scroll{overflow-x:auto}
 <script src="../config.js?v=5"></script>
 <script>document.querySelector('[data-site-name]').textContent = SITE.name;</script>
 <script src="../lib/supabase.js?v=4"></script>
-<script src="../access.js?v=2"></script>
+<script src="../access.js?v=3"></script>
 <script src="../guide-trails.js?v=1"></script>
 <script src="../group.js?v=1"></script>
 <script>
@@ -311,13 +318,13 @@ $('undo').addEventListener('click',()=>{own=null;tours=[];run();$('editmsg').tex
 $('country').addEventListener('change',e=>usePlace(e.target.value,regionsIn(saved,e.target.value)[0]));
 $('region').addEventListener('change',e=>usePlace($('country').value,e.target.value));
 $('base').addEventListener('change',e=>{BASE=e.target.value;run()});
-// The riders who share their level with this guide. The ticked ones set the group level and the climbing pace.
+// The riders who share their level with this agency. The ticked ones set the group level and the climbing pace.
 let riders=[],before=null;const coming=new Set();
 const SAMPLE_RIDERS=[['Alex',3.4,3.2,'high'],['Bruno',2.3,2.6,'medium'],['Carla',3.8,3.1,'high'],['Dana',3.1,3.6,'high'],['Emil',1.7,2.2,'low']]
   .map(([display_name,descent_score,climb_score,confidence],i)=>({share_id:'s'+i,display_name,descent_score,climb_score,confidence,level:levelOf((descent_score+climb_score)/2),ebike:i===4}));
 function drawRiders(){
   $('who').hidden=false;
-  $('whon').textContent=riders.length?'Tick who is coming. Their levels set the group level and the climbing pace.':'No riders yet. Riders appear here when they choose you under “Share with a guide” in their profile.';
+  $('whon').textContent=riders.length?'Tick who is coming. Their levels set the group level and the climbing pace.':'No riders yet. Riders appear here when they choose you under “Share with an agency” in their profile.';
   $('whol').innerHTML=riders.map(r=>`<label><input type="checkbox" value="${esc(r.share_id)}"${coming.has(r.share_id)?' checked':''}><span><b>${esc(r.display_name)}</b><small>${r.level?LV[r.level]:'No level yet'}${r.ebike?' · e-bike':''}</small></span></label>`).join('')}
 // Without a known level the plan starts from Beginner. With nobody ticked, the guide's own choice comes back.
 function useRiders(){
@@ -343,7 +350,46 @@ async function openRiders(connection){
   drawRiders();useRiders()}
 $('whol').addEventListener('change',e=>{e.target.checked?coming.add(e.target.value):coming.delete(e.target.value);useRiders()});
 $('whox').addEventListener('click',()=>{coming.clear();drawRiders();useRiders();$('whol').querySelector('input').focus()});
+// Saved plans. ?plan= in the address is the one being changed.
+let planId=isSample?null:new URLSearchParams(location.search).get('plan');
+const clock=()=>{const[h,m]=($('st').value||'09:00').split(':').map(Number);return h*60+m};
+function drawSaved(){
+  $('psave').textContent=planId?'Save changes':'Save plan';$('pcopy').hidden=$('popen').hidden=!planId;
+  $('popen').href=`../plan/?id=${planId}`}
+async function savePlan(asNew){
+  const t=tours[sel],riding=t?t.p.filter(x=>!isLink(x)):[];
+  if(!riding.length){$('psaid').textContent='There is no tour to save yet. Add a trail to the plan first.';return}
+  const g=+$('lv').value,c=+$('cv').value||g,sc=schedule(t,g,c,clock());
+  const buttons=[$('psave'),$('pcopy')];buttons.forEach(b=>b.disabled=true);$('psaid').textContent='Saving…';
+  const{data,error}=await db.rpc('save_tour_plan',{plan:asNew?null:planId,new_title:$('ptitle').value.trim(),new_date:$('pdate').value||null,new_notes:$('pnotes').value.trim(),
+    new_settings:{country:$('country').value,region:$('region').value,base:N[BASE].p,level:+$('lv').value,pace:+$('cv').value,dh:$('dh').value,cl:$('cl').value,start:$('st').value,van:$('van').checked,trails:riding.map(x=>x.id)},
+    new_schedule:{place:`${$('region').value}, ${countryName($('country').value)}`,level:g,pace:c,dh:t.dh,cl:t.cl,km:t.km,end:clk(sc.end),
+      items:sc.items.map(it=>({at:clk(it.m),title:it.title,sub:it.sub,level:it.lv||null,over:!!it.over,pause:!!it.brk}))},
+    trail_ids:riding.map(x=>x.id),rider_shares:[...coming]});
+  buttons.forEach(b=>b.disabled=false);
+  if(error){$('psaid').textContent=error.code==='P0002'?'This plan was deleted. Press “Save as a new plan” to keep it.':error.code==='42501'?'Your plan for the tools has ended, so this can’t be saved. Renew it in your profile.':'Could not save the plan. Check your connection and try again.';return}
+  planId=data;history.replaceState(null,'',`?plan=${planId}`);drawSaved();
+  $('psaid').textContent='Saved. Press “Open and share” to send it to a guide.'}
+$('save').addEventListener('submit',e=>{e.preventDefault();savePlan(false)});
+$('pcopy').addEventListener('click',()=>{if($('save').reportValidity())savePlan(true)});
+// Puts a saved plan back on the page, once the trails and the riders are there.
+async function openPlan(){
+  if(!planId)return;
+  const{data,error}=/^[0-9a-f-]{36}$/i.test(planId)?await db.rpc('get_tour_plan',{plan:planId}):{data:[]};
+  const p=data?.[0];
+  if(!p?.mine){planId=null;history.replaceState(null,'',location.pathname);drawSaved();$('psaid').textContent=error?'We couldn’t open the saved plan. Check your connection and open it again from your profile.':'That saved plan no longer exists.';return}
+  const s=p.settings;
+  $('ptitle').value=p.title;$('pdate').value=p.tour_date??'';$('pnotes').value=p.notes;drawSaved();
+  if(saved.some(t=>t.country===s.country&&t.region===s.region))usePlace(s.country,s.region);
+  const base=Object.keys(N).find(n=>hav(N[n].p,s.base)<150);if(base){BASE=base;$('base').value=base}
+  coming.clear();const ids=new Set(p.riders.map(r=>r.share_id));for(const r of riders)if(ids.has(r.share_id))coming.add(r.share_id);
+  drawRiders();useRiders();
+  for(const[id,v]of[['lv',s.level],['cv',s.pace],['dh',s.dh],['cl',s.cl],['st',s.start]])$(id).value=v;$('van').checked=s.van;
+  const left=s.trails.filter(id=>T.some(t=>t.id===id)),gone=s.trails.length-left.length;
+  if(left.length){own=left;tours=[]}
+  run();
+  $('editmsg').textContent=gone?`${gone===1?'One trail':`${gone} trails`} of this plan ${gone===1?'is':'are'} no longer among your trails, so ${gone===1?'it was':'they were'} left out.`:''}
 if(isSample){use(SAMPLE,SAMPLE_N,'sample');riders=SAMPLE_RIDERS;for(const i of[0,2,3])coming.add('s'+i);drawRiders();useRiders()}else{$('country').innerHTML=$('region').innerHTML=NONE;use([],{},'own')}
-guardTool('Tour planner', 'Change the group or the targets, or add and remove trails, and see the plan change.', connection=>{openTrails(connection);openRiders(connection)});
+guardTool('Tour planner', 'Change the group or the targets, or add and remove trails, and see the plan change.', async connection=>{await Promise.all([openTrails(connection),openRiders(connection)]);await openPlan()});
 }
 </script></body></html>

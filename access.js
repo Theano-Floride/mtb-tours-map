@@ -1,4 +1,4 @@
-// Guide plans: the price cards, and the lock on the tour planner and tour calculator.
+// Agency plans: the price cards, and the lock on the tour planner and tour calculator.
 // Prices also appear on the home page (index.html).
 const PLANS = {
   month: { name: 'Monthly', price: '€10', per: 'a month' },
@@ -13,14 +13,14 @@ function planNode(tag, className, textContent, ...children) {
   return node;
 }
 
-// The answer of my_plan(): null when the account has no guide profile.
+// The answer of my_plan(): null when the account has no agency profile.
 async function loadPlan(db) {
   const { data, error } = await db.rpc('my_plan');
   if (error) throw error;
   return data[0] ?? null;
 }
 
-// Where a guide stands, in one sentence.
+// Where an agency stands, in one sentence.
 function planStatus({ unlocked, plan, requested_at: asked, paid_until: until }) {
   if (unlocked) return until >= '2090' ? 'Unlocked.' : `Unlocked until ${planDay(until)}.`; // 2099 means no end date
   if (asked && !(until && asked.slice(0, 10) <= until)) {
@@ -44,7 +44,7 @@ function planCards(choose) {
   }));
 }
 
-// Fills `box` with a guide's plan and lets them ask for one.
+// Fills `box` with an agency's plan and lets them ask for one.
 function drawPlan(box, db, plan) {
   const status = planNode('p', 'plan-status', planStatus(plan));
   status.setAttribute('role', 'status');
@@ -64,11 +64,11 @@ function drawPlan(box, db, plan) {
   box.replaceChildren(status, cards, planNode('p', 'plan-note', 'Nothing is charged now. We email you first about how to pay.'));
 }
 
-// Opens a tool page for guides with a plan. The page starts with class="locked" on <html>,
+// Opens a tool page for agencies with a plan. The page starts with class="locked" on <html>,
 // which hides everything marked .tool-only, and has an empty #gate to explain why.
-// This lock lives in the browser: it keeps the tools for guides who pay, but the page's
+// This lock lives in the browser: it keeps the tools for agencies that pay, but the page's
 // code is public, so never put anything secret behind it.
-// `onOpen` gets the database connection once the guide is let in.
+// `onOpen` gets the database connection once the agency is let in.
 // With ?sample in the address anyone can look around, with made-up data and nothing saved.
 const isSample = new URLSearchParams(location.search).has('sample');
 
@@ -78,7 +78,7 @@ async function guardTool(toolName, sampleNote, onOpen = () => {}) {
   const explain = (text, ...rest) => gate.replaceChildren(planNode('h1', '', toolName), planNode('p', '', text), ...rest);
   if (isSample) {
     document.documentElement.classList.replace('locked', 'sample');
-    return gate.replaceChildren(planNode('p', '', `Sample with made-up data. ${sampleNote}`), link('../profile/?as=guide', 'Create a guide profile'));
+    return gate.replaceChildren(planNode('p', '', `Sample with made-up data. ${sampleNote}`), link('../profile/?as=agency', 'Create an agency profile'));
   }
   explain('Checking your access…');
   try {
@@ -91,13 +91,13 @@ async function guardTool(toolName, sampleNote, onOpen = () => {}) {
       onOpen(db);
       return;
     }
-    const offer = 'The tour planner and tour calculator are for guides with a plan. One plan unlocks both.';
+    const offer = 'The tour planner and tour calculator are for agencies with a plan. One plan unlocks both.';
     if (plan) {
       const box = planNode('div', '', '');
       explain(offer, box);
       return drawPlan(box, db, plan);
     }
-    const next = planNode('div', 'plan-actions', '', link('../profile/?as=guide', session ? 'Add a guide profile' : 'Create a guide profile'));
+    const next = planNode('div', 'plan-actions', '', link('../profile/?as=agency', session ? 'Add an agency profile' : 'Create an agency profile'));
     if (!session) next.append(link('../profile/?signin', 'Sign in', true));
     next.append(link('?sample', 'See a sample', true));
     explain(offer, planCards(), next);
