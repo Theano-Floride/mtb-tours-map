@@ -7,18 +7,21 @@
 <link rel="icon" href="../home/icon.svg?v=1" type="image/svg+xml"><link rel="apple-touch-icon" href="../home/icon-180.png?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../theme.css?v=5">
+<link rel="stylesheet" href="../theme.css?v=6">
 <link rel="stylesheet" href="../access.css?v=2">
 <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body class="contours">
 <div class="site-bar"><nav class="site-nav" aria-label="Main">
   <a class="name" href="../" data-site-name>Pantu</a>
-  <a href="../trail-map/">Trail map</a>
-  <a href="../planner/">Tour planner</a>
-  <a href="../calculator/">Tour calculator</a>
-  <a href="../rider-level/">Rider level</a>
-  <a class="button" href="../profile/" aria-current="page">My profile</a>
+  <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <div class="links" id="menu">
+    <a href="../trail-map/">Trail map</a>
+    <a href="../planner/">Tour planner</a>
+    <a href="../calculator/">Tour calculator</a>
+    <a href="../rider-level/">Rider level</a>
+    <a class="button" href="../profile/" aria-current="page">My profile</a>
+  </div>
 </nav></div>
 <main>
   <header>
@@ -191,6 +194,7 @@
     </section>
   </div>
 </main>
+<script src="../menu.js?v=1"></script>
 <script src="../config.js?v=5"></script>
 <script src="../lib/supabase.js?v=4"></script>
 <script src="../rider-level/engine.js?v=4"></script>

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=5">
+<link rel="stylesheet" href="theme.css?v=6">
 <link rel="stylesheet" href="home/world-map.css?v=2">
 <style>
   * { box-sizing:border-box; min-width:0; }
@@ -114,12 +114,15 @@
 <header class="hero">
   <nav class="site-nav" aria-label="Main">
     <a class="name" href="./" data-site-name>Pantu</a>
-    <a href="trail-map/">Trail map</a>
-    <a href="planner/">Tour planner</a>
-    <a href="calculator/">Tour calculator</a>
-    <a href="rider-level/">Rider level</a>
     <a class="sos" href="emergency/">Emergency</a>
-    <a class="button" href="profile/">My profile</a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div class="links" id="menu">
+      <a href="trail-map/">Trail map</a>
+      <a href="planner/">Tour planner</a>
+      <a href="calculator/">Tour calculator</a>
+      <a href="rider-level/">Rider level</a>
+      <a class="button" href="profile/">My profile</a>
+    </div>
   </nav>
   <div class="intro wrap">
     <h1>Mountain biking that fits your level</h1>
@@ -313,6 +316,7 @@
   </section>
 </main>
 <footer class="band"><div class="wrap">First version. Except for profiles, data is saved only in your browser. Top picture: Troodos, Cyprus. Contains modified Copernicus Sentinel data 2025; elevation from <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>.</div></footer>
+<script src="menu.js?v=1"></script>
 <script src="home/places.js?v=1"></script>
 <script src="home/world-map.js?v=1"></script>
 <script src="config.js?v=5"></script>

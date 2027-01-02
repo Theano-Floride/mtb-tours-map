@@ -10,9 +10,22 @@
 .contours { background:linear-gradient(rgb(7 18 12 / .84) 0 0), var(--night) url(home/contours.svg) 50% 0/max(1700px,100%) auto; }
 @media (max-width:1100px) { .site-nav { font-size:16px; column-gap:16px; } .site-nav .button { padding-inline:16px; } }
 @media (max-width:920px) { .site-nav .name { font-size:1.35rem; } }
-@media (max-width:919px) { .site-nav a:not(.name, .button, .sos) { display:none; } }
+/* Below 920px the links do not fit in the bar: they open under the Menu button (menu.js). */
+.site-nav .links { display:contents; }
+.site-nav .sos { order:1; }
+.site-nav .links .button { order:2; }
+.menu-button { display:none; }
+@media (max-width:919px) {
+  .site-nav { position:relative; z-index:20; }
+  .site-nav .menu-button { display:inline-flex; align-items:center; gap:9px; order:3; flex:none; min-height:44px; margin:0; padding:0 14px; border:0; border-radius:6px; background:var(--lichen); color:var(--on-lichen); font:600 1em/1 Quicksand,system-ui,sans-serif; cursor:pointer; }
+  .menu-button::before { content:""; width:18px; height:12px; border-block:2px solid; background:linear-gradient(currentcolor 0 0) 50%/100% 2px no-repeat; }
+  .site-nav .links { display:none; position:absolute; top:calc(100% - 8px); right:0; width:min(300px,100%); padding:8px; border-radius:10px; background:var(--moss); box-shadow:0 12px 32px rgb(0 0 0 / .5); }
+  .site-nav.menu-open .links { display:grid; }
+  .site-nav .links a { min-height:50px; padding-inline:14px; font-size:18px; }
+  .site-nav .links .button { margin-top:8px; }
+}
 .site-bar { padding-inline:max(5vw,20px); }
 /* The logo is home/logo.svg everywhere. The small icon is home/icon.svg, with home/icon-180.png drawn from it for phones. To change the logo, replace those files and raise ?v=. */
 [data-site-name] { display:inline-block !important; flex:none; width:139px; height:36px; min-height:0 !important; overflow:hidden; text-indent:-999px; white-space:nowrap; background:url(home/logo.svg?v=1) 0 50%/contain no-repeat; }
 .site-nav [data-site-name] { width:147px; height:44px; }
-@media (max-width:480px) { .site-nav { column-gap:8px; } .site-nav [data-site-name] { flex:0 1 116px; min-width:0; } .site-nav .button, .site-nav a.sos { flex:none; padding-inline:11px; } }
+@media (max-width:480px) { .site-nav { column-gap:8px; } .site-nav [data-site-name] { flex:0 1 116px; min-width:0; } .site-nav .menu-button, .site-nav a.sos { flex:none; padding-inline:11px; } }
