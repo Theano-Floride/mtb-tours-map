@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400..700&display=swap">
-<link rel="stylesheet" href="../theme.css?v=5">
+<link rel="stylesheet" href="../theme.css?v=6">
 <style>
 :root{--bg:var(--night);--panel:var(--forest);--line:var(--edge);--ink:var(--bone);--mute:var(--mist);--accent:var(--lichen);--g1:#4cc47c;--g2:#5fa3f7;--g3:#f2606c;--g4:#f2f2f2}
 *{box-sizing:border-box;min-width:0}
@@ -107,7 +107,9 @@ button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:
 .wp-menu label.tick{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px}.pair{display:flex;gap:6px}.pair button{flex:1 1 auto;padding:0 10px;font-size:14px}.tick input{width:20px;height:20px;accent-color:var(--accent)}.wp-menu a{color:var(--accent)}
 .maplibregl-popup-close-button{color:var(--ink);font-size:22px;min-height:0;width:32px;height:32px;padding:0;border:0;background:none}.wp-menu strong{padding-right:26px}
 .ways{display:flex;gap:2px;height:14px}.ways i{border-radius:3px;min-width:3px}
+@media(min-width:821px){.site-bar{display:none}}
 @media(max-width:820px){
+ .side-top a.home{display:none}
  body{display:block;overflow:auto;height:auto}
  html{height:auto}
  main{display:block}
@@ -127,6 +129,17 @@ button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:
 </head>
 <body>
 <aside class="contours">
+<div class="site-bar"><nav class="site-nav" aria-label="Main">
+  <a class="name" href="../" data-site-name>Pantu</a>
+  <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <div class="links" id="menu">
+    <a href="./" aria-current="page">Trail map</a>
+    <a href="../planner/">Tour planner</a>
+    <a href="../calculator/">Tour calculator</a>
+    <a href="../rider-level/">Rider level</a>
+    <a class="button" href="../profile/">My profile</a>
+  </div>
+</nav></div>
   <div class="side-top">
     <div>
       <a class="home" href="../">←&nbsp;<span data-site-name>Pantu</span></a>
@@ -201,6 +214,7 @@ button.exit{min-height:0;min-width:32px;height:26px;padding:0 5px;border-radius:
     <div class="row"><button class="primary">Save</button><button type="button" onclick="this.closest('dialog').close()">Cancel</button></div>
   </form>
 </dialog>
+<script src="../menu.js?v=1"></script>
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/shp.min.js"></script>
 <script src="lib/togeojson.umd.js"></script>
