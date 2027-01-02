@@ -1,4 +1,4 @@
-// Agency plans: the price cards, and the lock on the tour planner and tour calculator.
+// Agency plans: the price cards, and the lock on the dashboard, tour planner and tour calculator.
 // Prices also appear on the home page (index.html).
 const PLANS = {
   month: { name: 'Monthly', price: '€10', per: 'a month' },
@@ -91,7 +91,7 @@ async function guardTool(toolName, sampleNote, onOpen = () => {}) {
       onOpen(db);
       return;
     }
-    const offer = 'The tour planner and tour calculator are for agencies with a plan. One plan unlocks both.';
+    const offer = 'The dashboard, tour planner and tour calculator are for agencies with a plan. One plan unlocks all three.';
     if (plan) {
       const box = planNode('div', '', '');
       explain(offer, box);

@@ -12,6 +12,7 @@ One account can hold any of three profiles:
 - `agency.js`: the agency's page. The guide's page is small and lives in `app.js`
 - `../plan/`: one saved tour plan, as the guide reads it and the agency shares it. `../planner/?plan=` changes it,
   `../trail-map/?plan=` shows its trails
+- `../dashboard/`: the agency's tours, with ticks for what is booked and the money received (table `agency_tours`, private to the agency)
 - `../group.js`: the group level from the ticked riders, shared with `../planner/`; the ticks stay in sessionStorage (`mtb-group`)
 - `share.html`, `share.js`: what someone with the link sees
 - `../access.js`, `../access.css`: agency plans (the paid ones), and the lock on the tour planner and calculator
@@ -33,17 +34,17 @@ these files for about 10 minutes, and a new page running an old script leaves bu
 
 ## Paid plans
 
-The tour planner and tour calculator open for agencies with a plan (prices in `../access.js` and `../index.html`).
+The dashboard, tour planner and tour calculator open for agencies with a plan (prices in `../access.js` and `../index.html`).
 There is no card payment yet: an agency asks for a plan, and the owner unlocks it in Supabase. Table Editor >
 `guide_plans` > the agency's row (the table kept its old name) > set `paid_until` to the last day of access. Access ends by itself after that day.
 
-Saving a tour plan is checked in the database too. Plans already shared stay readable after the paid plan ends.
+Saving a tour plan or a dashboard tour is checked in the database too. Plans already shared stay readable after the paid plan ends.
 
-Adding `?sample` to `planner/`, `calculator/`, `plan/` or `profile/share.html` shows visitors a sample with made-up data. Nothing is saved.
+Adding `?sample` to `dashboard/`, `planner/`, `calculator/`, `plan/` or `profile/share.html` shows visitors a sample with made-up data. Nothing is saved.
 
 ## Known limits
 
-- The plan is stored and checked in the database, but the lock on the two pages runs in the browser and this repo is
+- The plan is stored and checked in the database, but the lock on these pages runs in the browser and this repo is
   public, so someone technical could get around it.
 - Anyone who can sign up can list themselves as a guide or agency under any free name; nobody checks that they are that company.
 - The level is computed in the rider's browser, so a determined rider could save a false one.

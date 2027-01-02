@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dashboard</title>
+<link rel="icon" href="../home/icon.svg?v=1" type="image/svg+xml"><link rel="apple-touch-icon" href="../home/icon-180.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../theme.css?v=6">
+<link rel="stylesheet" href="../access.css?v=3">
+<link rel="stylesheet" href="../profile/style.css?v=8">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body class="contours">
+<div class="site-bar"><nav class="site-nav" aria-label="Main">
+  <a class="name" href="../" data-site-name>Pantu</a>
+  <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <div class="links" id="menu">
+    <a href="./" aria-current="page">Dashboard</a>
+    <a href="../trail-map/">Trail map</a>
+    <a href="../planner/">Tour planner</a>
+    <a href="../calculator/">Tour calculator</a>
+    <a class="button" href="../profile/">My profile</a>
+  </div>
+</nav></div>
+<section id="gate"></section>
+<main class="tool-only">
+  <div class="top">
+    <h1>Dashboard</h1>
+    <button id="newTour" type="button">New tour</button>
+  </div>
+  <div id="message" class="message" role="status" hidden></div>
+  <p id="empty" class="card" hidden>No tours yet. Press “New tour” to add your first one. Then you see here what is booked, what is still missing and what you are owed.</p>
+
+  <div id="board" hidden>
+    <div id="tiles" class="tiles"></div>
+    <section class="card">
+      <h2>Tours</h2>
+      <p id="noUpcoming" class="muted">No tours coming up.</p>
+      <div id="tours"></div>
+    </section>
+    <section class="card">
+      <h2>To do</h2>
+      <p id="allDone" class="muted">Nothing is missing. Everything is booked and paid.</p>
+      <ul id="todo" class="todo"></ul>
+    </section>
+    <details id="pastBox" class="card"><summary>Past tours</summary><div id="past"></div></details>
+  </div>
+
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <form id="tourForm" novalidate>
+      <h2 id="editorTitle"></h2>
+      <label>Tour name <input name="title" maxlength="120" required></label>
+      <div class="pair">
+        <label>First day <input name="starts_on" type="date" required></label>
+        <label>Last day <input name="ends_on" type="date" required></label>
+        <label>Riders <input name="riders" type="number" inputmode="numeric" min="1" max="500" step="1" required></label>
+        <label>Guide, if you know <input name="guide" maxlength="60"></label>
+        <label>Total price, € <input name="price" type="number" inputmode="decimal" min="0" max="9999999" step="0.01"></label>
+        <label>Received so far, € <input name="received" type="number" inputmode="decimal" min="0" max="9999999" step="0.01"></label>
+      </div>
+      <fieldset>
+        <legend>Booked, or not needed</legend>
+        <div class="ticks">
+          <label class="check"><input type="checkbox" name="accommodation_done"> Accommodation</label>
+          <label class="check"><input type="checkbox" name="bikes_done"> Bikes</label>
+          <label class="check"><input type="checkbox" name="guide_done"> Guide</label>
+        </div>
+      </fieldset>
+      <p id="formError" class="message error" role="alert" hidden></p>
+      <div class="actions">
+        <button id="save">Save</button>
+        <button id="cancel" class="ghost" type="button">Cancel</button>
+        <button id="remove" class="link" type="button">Delete tour</button>
+      </div>
+    </form>
+  </dialog>
+</main>
+<script src="../menu.js?v=1"></script>
+<script src="../config.js?v=5"></script>
+<script src="../lib/supabase.js?v=4"></script>
+<script src="../profile/level-card.js?v=5"></script>
+<script src="../access.js?v=4"></script>
+<script src="dashboard.js?v=1"></script>
+</body>
+</html>
