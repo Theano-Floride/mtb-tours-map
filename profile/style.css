@@ -41,6 +41,7 @@ input[type=file] { position:absolute; opacity:0; pointer-events:none; }
 .rides li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
 .rides b { font-weight:600; overflow-wrap:anywhere; }
 .rides div { min-width:0; }
+.rides .button { flex:none; text-decoration:none; }
 select { min-height:44px; padding:0 12px; border-radius:8px; border:1px solid #56806a; background:var(--bg); color:var(--text); font:inherit; }
 .actions > select { flex:1 1 240px; min-width:0; }
 fieldset { border:0; margin:0 0 14px; padding:0; min-width:0; }

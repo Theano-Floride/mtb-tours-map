@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../theme.css?v=6">
-<link rel="stylesheet" href="../access.css?v=2">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="../access.css?v=3">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body class="contours">
 <div class="site-bar"><nav class="site-nav" aria-label="Main">
@@ -28,6 +28,7 @@
     <div id="roleTabs" class="tabs" role="group" aria-label="Profile" hidden>
       <button id="showRider" class="ghost" type="button">Rider</button>
       <button id="showGuide" class="ghost" type="button">Guide</button>
+      <button id="showAgency" class="ghost" type="button">Agency</button>
     </div>
     <button id="signOut" class="ghost" type="button" hidden>Sign out</button>
   </header>
@@ -40,13 +41,15 @@
         <fieldset class="roles">
           <legend>I am a</legend>
           <label><input type="radio" name="role" value="rider" checked>
-            <span><b>Rider</b> See my level and share it with guides</span></label>
+            <span><b>Rider</b> See my level and share it with agencies</span></label>
           <label><input type="radio" name="role" value="guide">
-            <span><b>Guide or company</b> See my riders and plan tours for them</span></label>
+            <span><b>Guide</b> Get tour plans from agencies, and use the trail map and emergency page</span></label>
+          <label><input type="radio" name="role" value="agency">
+            <span><b>Agency</b> Build and price tours, and share the plans with guides</span></label>
         </fieldset>
         <label><span id="nameLabel"></span>
           <input id="name" maxlength="60"></label>
-        <label id="areaField">Area where you guide
+        <label id="areaField">Area where you work
           <input id="area" maxlength="80" placeholder="Finale Ligure, Italy"></label>
       </div>
       <label>Email <input id="email" type="email" autocomplete="email" required></label>
@@ -73,13 +76,15 @@
       <fieldset class="roles">
         <legend>I am a</legend>
         <label><input type="radio" name="setupRole" value="rider" checked>
-          <span><b>Rider</b> See my level and share it with guides</span></label>
-        <label><input type="radio" name="setupRole" value="guide">
-          <span><b>Guide or company</b> See my riders and plan tours for them</span></label>
+            <span><b>Rider</b> See my level and share it with agencies</span></label>
+          <label><input type="radio" name="setupRole" value="guide">
+            <span><b>Guide</b> Get tour plans from agencies, and use the trail map and emergency page</span></label>
+          <label><input type="radio" name="setupRole" value="agency">
+            <span><b>Agency</b> Build and price tours, and share the plans with guides</span></label>
       </fieldset>
       <label><span id="setupNameLabel"></span>
         <input id="setupName" maxlength="60" required></label>
-      <label id="setupAreaField">Area where you guide
+      <label id="setupAreaField">Area where you work
         <input id="setupArea" maxlength="80" placeholder="Finale Ligure, Italy"></label>
       <div class="actions">
         <button>Continue</button>
@@ -101,23 +106,23 @@
     </section>
 
     <section class="card">
-      <h2>Share with a guide</h2>
-      <p class="muted">The guide sees your name, level and totals, and any changes to them, until you stop sharing. They can't see your rides, locations or email.</p>
-      <div id="guidePick" class="actions">
-        <select id="guideSelect" aria-label="Guide or company"></select>
-        <button id="guideShare" type="button">Share my profile</button>
+      <h2>Share with an agency</h2>
+      <p class="muted">The agency sees your name, level and totals, and any changes to them, until you stop sharing. When you join a tour, its guide sees your name and level in the tour plan. Nobody sees your rides, locations or email.</p>
+      <div id="agencyPick" class="actions">
+        <select id="agencySelect" aria-label="Agency"></select>
+        <button id="agencyShare" type="button">Share my profile</button>
       </div>
-      <p id="noGuides" class="muted" hidden>No guides to choose from yet. You can send a link instead.</p>
-      <ul id="sharedWith" class="rides" aria-label="Guides who can see your profile"></ul>
+      <p id="noAgencies" class="muted" hidden>No agencies to choose from yet. You can send a link instead.</p>
+      <ul id="sharedWith" class="rides" aria-label="Agencies that can see your profile"></ul>
     </section>
 
     <section class="card">
       <h2>Or send a link</h2>
-      <p class="muted">For a guide who isn't on the list. Anyone with the link sees your name, level and totals. They can't see your rides, locations or email.</p>
+      <p class="muted">For a guide, or an agency that isn't on the list. Anyone with the link sees your name, level and totals. They can't see your rides, locations or email.</p>
       <div id="shareOff"><button id="shareCreate" type="button">Create link</button></div>
       <div id="shareOn" hidden>
         <div class="actions">
-          <input id="shareUrl" readonly aria-label="Link for your guide">
+          <input id="shareUrl" readonly aria-label="Link to your level">
           <button id="shareCopy" type="button">Copy</button>
         </div>
         <button id="shareStop" class="link" type="button">Stop sharing</button>
@@ -138,6 +143,35 @@
     <h1 id="guideName"></h1>
     <p id="guideArea" class="muted"></p>
     <section class="card">
+      <h2>My tour plans</h2>
+      <p id="noGuidePlans" class="muted"></p>
+      <ul id="guidePlans" class="rides"></ul>
+    </section>
+
+    <section class="card">
+      <h2>On the trail</h2>
+      <p class="muted">See trails in 3D, keep your own, and get the way out, hospitals and emergency numbers. Before you ride, save the trails of your plan in the emergency page so it works without signal.</p>
+      <div class="actions">
+        <a class="plan-button" href="../trail-map/">Open trail map</a>
+        <a class="plan-button sos" href="../emergency/">Emergency</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>How agencies find you</h2>
+      <p class="muted">Everyone with an account sees this in the list of guides.</p>
+      <form id="guideForm">
+        <label>Guide name <input id="guideNameEdit" maxlength="60" required></label>
+        <label>Area where you work <input id="guideAreaEdit" maxlength="80" required></label>
+        <button>Save</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="agency" hidden>
+    <h1 id="agencyName"></h1>
+    <p id="agencyArea" class="muted"></p>
+    <section class="card">
       <h2>My riders</h2>
       <p id="noRiders" class="muted"></p>
       <div id="riderTools">
@@ -154,35 +188,44 @@
     </section>
 
     <section class="card">
+      <h2>Tour plans</h2>
+      <p id="noPlans" class="muted">No saved plans yet. Build one in the tour planner and press “Save plan”. Then you can share it with a guide.</p>
+      <ul id="agencyPlans" class="rides"></ul>
+    </section>
+
+    <section class="card">
       <h2>Tour planner and calculator</h2>
       <p class="muted">Build a day that suits your group, and work out the cost and the offer for your client. One plan unlocks both.</p>
       <div id="plan"></div>
       <div id="planTools" class="actions" style="margin-top:14px">
         <a class="plan-button" href="../planner/">Open tour planner</a>
         <a class="plan-button" href="../calculator/">Open tour calculator</a>
+        <a class="plan-button" href="../trail-map/">Open trail map</a>
       </div>
     </section>
 
     <section class="card">
       <h2>How riders find you</h2>
-      <p class="muted">Every rider with an account sees this in the list of guides.</p>
-      <form id="guideForm">
-        <label>Guide or company name <input id="guideNameEdit" maxlength="60" required></label>
-        <label>Area where you guide <input id="guideAreaEdit" maxlength="80" required></label>
+      <p class="muted">Every rider with an account sees this in the list of agencies.</p>
+      <form id="agencyForm">
+        <label>Agency name <input id="agencyNameEdit" maxlength="60" required></label>
+        <label>Area where you work <input id="agencyAreaEdit" maxlength="80" required></label>
         <button>Save</button>
       </form>
     </section>
   </div>
 
   <div id="account" hidden>
-    <button id="addRole" class="link" type="button"></button>
-    <button id="deleteGuide" class="link" type="button">Delete guide profile</button>
+    <button id="addRider" class="link" type="button">I’m also a rider</button>
+    <button id="addGuide" class="link" type="button">I’m also a guide</button>
+    <button id="addAgency" class="link" type="button">I’m also an agency</button>
+    <button id="deleteRole" class="link" type="button"></button>
     <button id="deleteAccount" class="link" type="button">Delete account</button>
-    <section id="deleteGuideConfirm" class="card" hidden>
-      <p>You will leave the list of guides and lose your list of riders and the trails you saved. Your account and rider profile stay.</p>
+    <section id="deleteRoleConfirm" class="card" hidden>
+      <p id="deleteRoleText"></p>
       <div class="actions">
-        <button id="deleteGuideYes" type="button">Yes, delete guide profile</button>
-        <button id="deleteGuideNo" class="ghost" type="button">Cancel</button>
+        <button id="deleteRoleYes" type="button"></button>
+        <button id="deleteRoleNo" class="ghost" type="button">Cancel</button>
       </div>
     </section>
     <section id="deleteConfirm" class="card" hidden>
@@ -199,9 +242,10 @@
 <script src="../lib/supabase.js?v=4"></script>
 <script src="../rider-level/engine.js?v=4"></script>
 <script src="level-card.js?v=5"></script>
-<script src="../access.js?v=2"></script>
+<script src="../access.js?v=3"></script>
 <script src="../group.js?v=1"></script>
-<script src="guide.js?v=7"></script>
-<script src="app.js?v=6"></script>
+<script src="../plan/plan-list.js?v=1"></script>
+<script src="agency.js?v=1"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

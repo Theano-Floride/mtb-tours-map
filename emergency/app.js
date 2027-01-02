@@ -272,10 +272,14 @@ async function showTrails() {
     if (!window.supabase) await script('../lib/supabase.js?v=4');
     if (typeof loadGuideTrails === 'undefined') await script('../guide-trails.js?v=1');
     const db = supabase.createClient(SITE.supabaseUrl, SITE.supabaseKey), { data: { session } } = await db.auth.getSession();
-    if (session) list = [...await loadGuideTrails(db, 'id,name,country,region,coords,exits'), ...list];
-    else problem = 'To see the trails of your guide account, <a href="../profile/?signin" style="color:var(--lichen)">sign in</a> first.';
+    if (session) {
+      const [own, plans] = await Promise.all([loadGuideTrails(db, 'id,name,country,region,coords,exits'), db.rpc('plan_trails_for_me')]);
+      if (plans.error) throw plans.error;
+      const known = new Set(own.map((t) => t.id)); // an agency that is also the guide has them already
+      list = [...plans.data.filter((t) => !known.has(t.id)), ...own, ...list];
+    } else problem = 'To see the trails of your account and of the tour plans shared with you, <a href="../profile/?signin" style="color:var(--lichen)">sign in</a> first.';
   } catch (e) { problem = 'Your account could not be reached. Only the trails in this browser are listed.'; }
-  box.innerHTML = list.map((t, i) => `<div class="card"><b>${esc(t.name)}</b><span class="sub">${esc(t.region ?? '')}</span><div class="row"><button type="button" data-trail="${i}">Save for no signal</button></div></div>`).join('') + `<p class="sub">${problem || (list.length ? '' : 'No trails yet. Add them on the trail map.')}</p>`;
+  box.innerHTML = list.map((t, i) => `<div class="card"><b>${esc(t.name)}</b><span class="sub">${esc(t.region ?? '')}</span><div class="row"><button type="button" data-trail="${i}">Save for no signal</button></div></div>`).join('') + `<p class="sub">${problem || (list.length ? '' : 'No trails yet. They come from tour plans shared with you, and from the trail map.')}</p>`;
   box.querySelectorAll('[data-trail]').forEach((b) => (b.onclick = () => {
     const t = list[b.dataset.trail];
     save({ id: `trail-${t.id}`, name: t.name, points: t.coords, trail: { name: t.name, coords: t.coords, exits: t.exits ?? [] } });

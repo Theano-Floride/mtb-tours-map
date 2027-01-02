@@ -27,7 +27,10 @@ const store = {
 // Trails live in the guide's account when one is signed in, otherwise in this browser.
 // Both keep the same record: id, name, country, region, level, level_by_guide, grade, type, notes, source, coords, stats,
 // exits (null until they are worked out).
-let account = null; // the database connection of a signed-in guide
+let account = null; // the database connection of a signed-in guide or agency
+// ?plan= in the address shows the trails of a tour plan, to look at only: nothing changed here is saved.
+const planId = new URLSearchParams(location.search).get('plan');
+if (planId) document.body.classList.add('of-plan');
 let trails = [];
 const localTrails = () => store.get(KEY, []).map((t) => ({
   country: '', region: '', ...t, exits: tidyExits(t.exits),
@@ -36,7 +39,7 @@ const localTrails = () => store.get(KEY, []).map((t) => ({
 }));
 const settings = Object.assign({ exag: 1.4, threshold: 3, smoothWindow: 40, view: 'outdoor' }, store.get(SKEY, {}));
 let selId = null, profileHover = null;
-const saveLocal = () => { if (!account) store.set(KEY, trails); };
+const saveLocal = () => { if (!account && !planId) store.set(KEY, trails); };
 const sel = () => trails.find((t) => t.id === selId);
 
 // ---- saving ----------------------------------------------------------------------
@@ -354,10 +357,11 @@ function renderSheet() {
   if (planner.on) { planner.render(); return; }
   const t = sel();
   if (!t) {
-    $('#sheet').innerHTML = `<div class="empty"><h2>${trails.length ? 'Pick a trail' : 'Add your first trail'}</h2>
-      <p class="sub">${trails.length ? 'Click a trail on the map or in the list to see its profile and check its level.' : 'Drop a shapefile, GPX or KML on the left. Distance, climbing, descent and slope are worked out from a terrain model, like Komoot does.'}</p>
+    $('#sheet').innerHTML = `<div class="empty"><h2>${trails.length ? 'Pick a trail' : planId ? 'No trails to show' : 'Add your first trail'}</h2>
+      <p class="sub">${trails.length ? 'Click a trail on the map or in the list to see its profile and check its level.' : planId ? '' : 'Drop a shapefile, GPX or KML on the left. Distance, climbing, descent and slope are worked out from a terrain model, like Komoot does.'}</p>
       <div class="row"><button class="primary" id="bDraw" type="button">Draw a new route</button>${window.SAMPLE_TRAILS && !account && !trails.some((x) => x.source === 'sample') ? '<button id="bSample" type="button">Try with 2 sample trails</button>' : ''}</div></div>`;
     $('#bDraw').onclick = planner.open;
+    if (planId) $('#sheet .row').hidden = true;
     const b = $('#bSample');
     if (b) b.onclick = () => addItems(SAMPLE_TRAILS.features.map((f) => ({ src: 'sample', name: f.properties.name, geometry: f.geometry })), [], { country: 'IT', region: 'Finale Ligure' });
     return;
@@ -430,6 +434,7 @@ function renderSheet() {
     del.dataset.armed = '1'; del.textContent = 'Click again to delete'; del.style.borderColor = 'var(--g3)';
     setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = 'Delete'; del.style.borderColor = ''; } }, 4000);
   };
+  if (planId) $('#sheet').querySelectorAll('input, select, textarea, .levels button').forEach((c) => { c.disabled = true; });
   wireProfile();
 }
 function wireProfile() {
@@ -555,6 +560,7 @@ function openExit(t, exit) {
     x = t.exits.find((o) => samePoint(o.at, x.at)) ?? x; words();
   };
   const tick = box.querySelector('input');
+  if (planId) { tick.disabled = true; box.querySelector('.pair').hidden = true; }
   tick.onchange = async () => { await change({ checked: tick.checked }); tick.checked = !!x.checked; };
   box.querySelector('[data-do=edit]').onclick = () => {
     $('#xTitle').textContent = title(); $('#xName').value = x.name ?? ''; $('#xNote').value = x.note ?? '';
@@ -630,7 +636,7 @@ drop.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDef
 $('#file').onchange = (e) => { handleFiles(e.target.files); e.target.value = ''; };
 ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === 'drop' || !e.relatedTarget) drop.classList.remove('over'); }));
-document.addEventListener('drop', (e) => handleFiles(e.dataTransfer.files));
+document.addEventListener('drop', (e) => { if (!planId) handleFiles(e.dataTransfer.files); });
 
 // The map underneath: our own outdoor map, satellite pictures or OpenTopoMap. OpenTopoMap has its own names.
 const VIEWS = { outdoor: '#bMap', sat: '#bSat', topo: '#bTopo' };
@@ -704,10 +710,10 @@ $('#bRecalc').onclick = async () => {
 
 // ---- account ---------------------------------------------------------------------
 const note = (html) => { $('#acct').innerHTML = html; };
-function showAccount() {
-  // Trails this guide added in the browser before signing in. The samples stay behind.
+function showAccount(isAgency) {
+  // Trails added in the browser before signing in. The samples stay behind.
   const waiting = localTrails().filter((t) => t.source !== 'sample');
-  note(`Saved to your guide account. Only you see them. <a href="../planner/">Plan a tour with them</a>${waiting.length ? `<button type="button" id="bMove">Move ${waiting.length} ${waiting.length === 1 ? 'trail' : 'trails'} from this browser to my account</button>` : ''}`);
+  note(`Saved to your account. Only you see them${isAgency ? ', and guides you share a tour plan with. <a href="../planner/">Plan a tour with them</a>' : '.'}${waiting.length ? `<button type="button" id="bMove">Move ${waiting.length} ${waiting.length === 1 ? 'trail' : 'trails'} from this browser to my account</button>` : ''}`);
   if (waiting.length) $('#bMove').onclick = async () => {
     if (busy) return;
     busy = true;
@@ -715,26 +721,38 @@ function showAccount() {
       const moved = await addRecords(waiting);
       if (moved) store.set(KEY, store.get(KEY, []).filter((t) => !moved.some((m) => m.id === t.id)));
     } finally { busy = false; }
-    showAccount();
+    showAccount(isAgency);
   };
 }
+// A plan's trails come from someone else's account, so nothing but numbers may reach the page from their stats.
+const numbersOnly = (v) => (Array.isArray(v) ? v.map(numbersOnly) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, numbersOnly(x)])) : typeof v === 'number' ? v : null);
 async function start() {
   note('Opening your trails…');
   try {
     const db = supabase.createClient(SITE.supabaseUrl, SITE.supabaseKey);
     const { data: { session } } = await db.auth.getSession();
-    const guide = session && await answer(db.from('guides').select('id').eq('id', session.user.id).maybeSingle());
-    if (guide) {
+    if (planId) {
+      const [plan] = session ? await answer(db.rpc('get_tour_plan', { plan: planId })) : [];
+      trails = (plan?.trails ?? []).map((t) => ({ ...t, stats: numbersOnly(t.stats), exits: tidyExits(t.exits) }));
+      if (plan) note(`Trails of the tour plan <b>${esc(plan.title)}</b>. <a href="../plan/?id=${esc(plan.id)}">Back to the plan</a>`);
+      else note(session ? 'This plan was deleted, or it is not shared with you any more. <a href="../profile/">My profile</a>' : '<a href="../profile/?signin">Sign in</a> to see the trails of this plan.');
+      render();
+      if (map.getSource('trails')) fitAll(false);
+      return;
+    }
+    const [guide, agency] = session ? await Promise.all(['guides', 'agencies'].map((table) =>
+      answer(db.from(table).select('id').eq('id', session.user.id).maybeSingle()))) : [];
+    if (guide || agency) {
       trails = await loadGuideTrails(db, ['id', ...FIELDS].join());
       account = db;
-      showAccount();
+      showAccount(Boolean(agency));
     } else {
       trails = localTrails();
-      note(`Saved in this browser only. ${session ? '<a href="../profile/?as=guide">Add a guide profile</a>' : '<a href="../profile/?signin">Sign in as a guide</a>'} to keep them in your account and plan tours with them.`);
+      note(`Saved in this browser only. ${session ? '<a href="../profile/">Add a guide or agency profile</a>' : '<a href="../profile/?signin">Sign in as a guide or agency</a>'} to keep them in your account.`);
     }
   } catch (e) {
-    trails = localTrails();
-    note('Could not reach your account, so this shows only the trails saved in this browser. Reload the page to try again.');
+    trails = planId ? [] : localTrails();
+    note(planId ? 'Could not open the plan. Check your connection and reload the page.' : 'Could not reach your account, so this shows only the trails saved in this browser. Reload the page to try again.');
   }
   render();
   if (map.getSource('trails')) fitAll(false);

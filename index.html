@@ -45,12 +45,13 @@
   .lines::after { top:calc(var(--top) + var(--w)*1.0625); bottom:0; background:url(home/contours-free.svg) 0 0/var(--w) var(--w); }
   /* The phone picture is the middle 40% of the wide one, from .27 to .67. */
   @media (max-aspect-ratio:4/5) { .sheet > * { --w:max(250cqw,var(--hero)*16/9); } .sheet img { width:calc(var(--w)*.4); left:calc(50cqw - var(--w)*.2); } .sheet > * { --left:calc(50cqw - var(--w)*.47); } }
-  @media (max-width:760px) { .sheet { --end:calc(var(--hero) + 700px); } }
+  @media (max-width:760px) { .sheet { --end:calc(var(--hero) + 960px); } }
 
   .button { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:6px; background:var(--lichen); color:#10200f; font-weight:600; text-decoration:none; }
   .button:hover { background:#e2f09d; }
-  .choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; max-width:940px; margin:-40px auto 0; }
+  .choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; max-width:1240px; margin:-40px auto 0; }
   .choice { display:flex; flex-direction:column; gap:12px; padding:clamp(20px,2.4vw,30px); border-radius:10px; background:var(--moss); }
+  .choice h2 { font-size:clamp(1.8rem,2.7vw,2.2rem); }
   .choice p { font-size:1.05rem; color:#c9d8c9; }
   .choice .button { margin-top:auto; }
   .see { display:flex; flex-wrap:wrap; gap:0 20px; }
@@ -98,8 +99,9 @@
 
   footer { padding-block:32px; color:var(--mist); font-size:.92rem; }
 
+  @media (max-width:960px) { .choices { grid-template-columns:minmax(0,1fr); max-width:620px; } }
   @media (max-width:760px) {
-    .choices, .tools, .big, .places { grid-template-columns:minmax(0,1fr); }
+    .tools, .big, .places { grid-template-columns:minmax(0,1fr); }
   }
 </style>
 </head>
@@ -134,16 +136,22 @@
     <div class="choices">
       <section class="choice">
         <h2>I am a rider</h2>
-        <p>Add your rides, see your level and share it with your guide.</p>
-        <a class="button" href="profile/">Create your profile for free</a>
+        <p>Add your rides, see your level, and share it with your agency or by link.</p>
+        <a class="button" href="profile/">Create a free profile</a>
         <p class="see"><a href="profile/share.html?sample">See a sample profile</a></p>
       </section>
       <section class="choice">
         <h2>I am a guide</h2>
-        <p>See your riders’ levels for free. Unlock the tour planner and tour calculator with a plan.</p>
+        <p>Get your tour plans from agencies, and use the trail map and the emergency page on the trail.</p>
+        <a class="button" href="profile/?as=guide">Create a free guide profile</a>
+        <p class="see"><a href="plan/?sample">See a sample plan</a></p>
+      </section>
+      <section class="choice">
+        <h2>I am an agency</h2>
+        <p>See your riders’ levels, build and price tours, and share the plans with your guides.</p>
         <p class="prices"><span><b class="num">€10</b> a month</span> <span>or</span> <span><b class="num">€100</b> a year</span></p>
-        <a class="button" href="profile/?as=guide">Create your guide profile</a>
-        <p class="see"><a href="planner/?sample">See a sample tour plan</a> <a href="calculator/?sample">See a sample client offer</a></p>
+        <a class="button" href="profile/?as=agency">Create an agency profile</a>
+        <p class="see"><a href="planner/?sample">Sample tour plan</a> <a href="calculator/?sample">Sample client offer</a></p>
       </section>
     </div>
   </div>
@@ -165,7 +173,7 @@
 
   <section class="band guides">
     <div class="wrap">
-      <h2>What a guide plan unlocks</h2>
+      <h2>What an agency plan unlocks</h2>
       <div class="tools">
         <a class="tool" href="planner/?sample">
           <h3>Tour planner</h3>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tour plan</title>
+<link rel="icon" href="../home/icon.svg?v=1" type="image/svg+xml"><link rel="apple-touch-icon" href="../home/icon-180.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../theme.css?v=6">
+<link rel="stylesheet" href="../profile/style.css?v=8">
+<style>
+  .day { list-style:none; margin:0; padding:0; }
+  .day li { display:grid; grid-template-columns:4.2em minmax(0,1fr); gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+  .day li:first-child { border-top:0; }
+  .day time { font:700 1.35rem/1.2 Quicksand,system-ui,sans-serif; }
+  .day b { font-weight:600; overflow-wrap:anywhere; }
+  .day .break b { color:var(--muted); }
+  .day small { display:block; color:var(--muted); font-size:.9rem; }
+  .day .level-name { margin-left:8px; color:var(--accent); font-size:.9rem; font-weight:600; white-space:nowrap; }
+  .day .over { color:#ffb07a; font-weight:600; }
+  #about > .stats { margin-top:0; padding-top:0; border-top:0; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); }
+  #about b { font-size:1.35rem; }
+  #notes { white-space:pre-line; overflow-wrap:anywhere; margin:0; }
+  .sos { background:#d92b2b; border-color:#d92b2b; color:#fff; }
+  .actions .button { text-decoration:none; }
+</style>
+</head>
+<body class="contours">
+<div class="site-bar"><nav class="site-nav" aria-label="Main">
+  <a class="name" href="../" data-site-name>Pantu</a>
+  <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <div class="links" id="menu">
+    <a href="../trail-map/">Trail map</a>
+    <a href="../planner/">Tour planner</a>
+    <a href="../calculator/">Tour calculator</a>
+    <a href="../rider-level/">Rider level</a>
+    <a class="button" href="../profile/">My profile</a>
+  </div>
+</nav></div>
+<main>
+  <h1 id="title">Opening the plan…</h1>
+  <p id="sub" class="muted"></p>
+  <div id="message" class="message" role="status" hidden></div>
+  <div id="signedOut" class="actions" hidden><a class="button" href="../profile/?signin">Sign in</a></div>
+
+  <div id="plan" hidden>
+    <div class="actions" style="margin-bottom:18px">
+      <a id="toMap" class="button">See the trails on the map</a>
+      <a class="button sos" href="../emergency/">Emergency</a>
+      <a id="edit" class="button" hidden>Edit in the planner</a>
+    </div>
+
+    <section id="share" class="card" hidden>
+      <h2>Share with a guide</h2>
+      <p class="muted">The guide sees this page and its trails, with the name and level of each rider. When you change the plan, the guide sees the change too.</p>
+      <div id="guidePick" class="actions">
+        <select id="guideSelect" aria-label="Guide"></select>
+        <button id="guideShare" type="button">Share plan</button>
+      </div>
+      <p id="noGuides" class="muted" hidden>No guides to choose from. Ask your guide to create a free guide profile on this site.</p>
+      <ul id="sharedWith" class="rides" aria-label="Guides who can see this plan"></ul>
+    </section>
+
+    <section id="about" class="card"><div id="stats" class="stats"></div></section>
+    <section id="notesCard" class="card" hidden><h2>Notes for the guide</h2><p id="notes"></p></section>
+    <section class="card"><h2>Day schedule</h2><ol id="day" class="day"></ol></section>
+    <section class="card">
+      <h2>The group</h2>
+      <p id="noRiders" class="muted">No riders were picked for this plan.</p>
+      <ul id="riders" class="rides"></ul>
+    </section>
+
+    <button id="remove" class="link" type="button"></button>
+    <section id="removeConfirm" class="card" hidden>
+      <p id="removeText"></p>
+      <div class="actions">
+        <button id="removeYes" type="button"></button>
+        <button id="removeNo" class="ghost" type="button">Cancel</button>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="../menu.js?v=1"></script>
+<script src="../config.js?v=5"></script>
+<script src="../lib/supabase.js?v=4"></script>
+<script src="../profile/level-card.js?v=5"></script>
+<script src="plan-list.js?v=1"></script>
+<script src="plan.js?v=1"></script>
+</body>
+</html>
