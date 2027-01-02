@@ -1,0 +1,49 @@
+/* The agency's dashboard. Everything shared comes from theme.css and profile/style.css. */
+main { max-width:1180px; }
+.top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:16px; }
+.top h1 { margin:0; }
+.tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
+.tiles > div { padding:18px 20px; border:1px solid var(--line); border-radius:14px; background:var(--card); overflow-wrap:anywhere; }
+.tiles b { display:block; font-size:1.8rem; line-height:1.25; }
+.tiles span { color:var(--muted); font-size:.92rem; }
+.tour-head, .tour { display:grid; grid-template-columns:minmax(0,1fr) 8rem 7.6rem 4rem 4rem 4rem 11.5rem 3.4rem; gap:0 10px; align-items:center; }
+.tour-head { padding-bottom:6px; color:var(--muted); font-size:.9rem; }
+.tour { padding:10px 0; border-top:1px solid var(--line); }
+.tour b { overflow-wrap:anywhere; }
+.tour-head .mid { text-align:center; }
+.tour-head .money, .tour .money { text-align:right; }
+.tour .check { justify-content:center; cursor:pointer; }
+.tour .check span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+input[type=checkbox] { appearance:none; width:24px; height:24px; margin:0; border:2px solid var(--muted); border-radius:5px; cursor:pointer; }
+input[type=checkbox]:checked { border-color:var(--accent); background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2310200f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 10.5l4 4 7-8.5'/%3E%3C/svg%3E") 50%/18px no-repeat; }
+input[type=checkbox]:disabled { opacity:.5; }
+@media (forced-colors:active) { input[type=checkbox] { appearance:auto; } }
+.tour .edit { justify-content:flex-end; }
+.todo { list-style:none; margin:0; padding:0; }
+.todo li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid var(--line); }
+.todo b { display:block; }
+.todo .check { min-width:0; overflow-wrap:anywhere; cursor:pointer; }
+.todo li > span { flex:none; }
+summary { min-height:44px; display:flex; align-items:center; font-size:1.2rem; font-weight:700; cursor:pointer; }
+summary::before { content:"+"; width:1.2em; color:var(--accent); }
+[open] > summary::before { content:"–"; }
+#pastBox { padding-block:10px; }
+dialog { width:min(560px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:22px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--text); }
+dialog::backdrop { background:rgb(0 0 0 / .65); }
+dialog .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }
+dialog .pair label { display:flex; flex-direction:column; justify-content:flex-end; }
+dialog .ticks { display:flex; flex-wrap:wrap; gap:0 24px; }
+#remove { margin-left:auto; }
+@media (max-width:900px) {
+  .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .tiles > div { padding:14px; }
+  .tiles b { font-size:1.4rem; }
+  .tour-head { display:none; }
+  .tour { grid-template-columns:max-content minmax(0,1fr); gap:0 20px; padding:14px 0 8px; }
+  .tour > :first-child { grid-row:1; grid-column:1/-1; padding-right:56px; }
+  .tour .edit { grid-row:1; grid-column:2; align-self:start; }
+  .tour .dates, .tour .money { grid-row:2; padding:6px 0; }
+  .tour .money { grid-column:2; }
+  .tour .check { justify-content:flex-start; }
+  .tour .check span { position:static; width:auto; height:auto; clip-path:none; }
+}

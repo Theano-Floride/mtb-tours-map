@@ -23,7 +23,7 @@
     guide: { table: 'guides', nameLabel: 'Your name, as agencies will see it',
       lose: 'You will leave the list of guides, and the plans shared with you will go from your list.' },
     agency: { table: 'agencies', nameLabel: 'Agency name riders and guides will see',
-      lose: 'You will leave the list of agencies and lose your list of riders and your saved tour plans. Your guides will no longer see those plans.' },
+      lose: 'You will leave the list of agencies and lose your list of riders, your dashboard and your saved tour plans. Your guides will no longer see those plans.' },
   };
   const SECTIONS = { rider: 'profile', guide: 'guide', agency: 'agency' };
   const has = (role) => Boolean(role === 'rider' ? profile : business[role]);
